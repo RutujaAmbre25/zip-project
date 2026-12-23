@@ -1,0 +1,491 @@
+<!DOCTYPE html><html class="h-full" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>StitchEase Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-container": "#1e293b",
+            "on-tertiary-container": "#24a375",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#68dba9",
+            "surface-tint": "#545f73",
+            "on-primary-container": "#8590a6",
+            "on-primary": "#ffffff",
+            "on-background": "#191c1e",
+            "secondary-fixed": "#d5e3fd",
+            "surface-container-highest": "#e0e3e5",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#00301f",
+            "on-secondary-container": "#57657b",
+            "on-surface": "#191c1e",
+            "secondary-fixed-dim": "#b9c7e0",
+            "error": "#ba1a1a",
+            "primary-fixed": "#d8e3fb",
+            "on-secondary": "#ffffff",
+            "tertiary": "#00190e",
+            "primary-fixed-dim": "#bcc7de",
+            "surface-container-low": "#f2f4f6",
+            "surface-dim": "#d8dadc",
+            "surface-container-high": "#e6e8ea",
+            "inverse-surface": "#2d3133",
+            "tertiary-fixed": "#85f8c4",
+            "surface": "#f7f9fb",
+            "outline": "#75777d",
+            "inverse-primary": "#bcc7de",
+            "on-tertiary-fixed": "#002114",
+            "error-container": "#ffdad6",
+            "primary": "#091426",
+            "on-surface-variant": "#45474c",
+            "on-secondary-fixed-variant": "#3a485c",
+            "surface-container": "#eceef0",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#005137",
+            "secondary": "#515f74",
+            "surface-bright": "#f7f9fb",
+            "inverse-on-surface": "#eff1f3",
+            "outline-variant": "#c5c6cd",
+            "surface-variant": "#e0e3e5",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#111c2d",
+            "background": "#f7f9fb",
+            "on-secondary-fixed": "#0d1c2f",
+            "secondary-container": "#d5e3fd",
+            "on-primary-fixed-variant": "#3c475a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-xl": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+            "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+            "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "500"}],
+            "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "500"}],
+            "headline-xl": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+            "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "headline-sm": ["16px", {"lineHeight": "24px", "fontWeight": "500"}]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md h-full flex overflow-hidden">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col justify-between w-64 p-space-md bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant dark:border-outline h-screen flex-shrink-0">
+<div class="flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-sm px-2 py-1">
+<div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary font-headline-md font-bold">++++++++++SE</div>
+<div>
+<h1 class="text-headline-sm font-semibold text-on-surface dark:text-inverse-on-surface">StitchEase</h1>
+<p class="text-body-sm text-on-surface-variant">Boutique Atelier</p>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-space-md px-space-md py-space-sm bg-secondary-container dark:bg-secondary text-on-secondary-container dark:text-on-secondary font-bold rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="text-label-md">Customers</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">shopping_bag</span>
+<span class="text-label-md">Orders</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">view_kanban</span>
+<span class="text-label-md">Workboard</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="text-label-md">Payments</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">local_shipping</span>
+<span class="text-label-md">Deliveries</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+<span class="text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<div class="flex items-center gap-space-sm p-2 bg-surface-container rounded-xl">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="A professional portrait of an elite tailor in a sunlit boutique workshop filled with fabrics, holding measuring tape with a welcoming expression, high-end corporate editorial style, soft natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDasflCCCBU24hAOj4dFKi4yoPVp0tcASGAix1zS4NpRgmeTlrQrcIpj61je-zHZ2Q7JSPW7NyFwiYyLkpl_46SUAhg5r3nUSrsU9pBVIS2njBL0EbOpdazKZKsqqBm79mJRi8naTp6jHa-yLiTNJ2prlHbJv_42lWNviaNl6dwc7GJ6TdB5bYkWbH6viUxMWAnlIASEBjVrwVpxXOZtIJ0zPS8D_N6j1D6S_xahBlQ">
+<div class="overflow-hidden">
+<p class="text-label-md font-semibold truncate text-on-surface">Elena Rostova</p>
+<p class="text-body-sm text-on-surface-variant truncate">Head Master Tailor</p>
+</div>
+</div>
+</aside>
+<!-- Main Wrapper -->
+<div class="flex-1 flex flex-col h-screen overflow-hidden">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md bg-surface dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex items-center gap-space-md">
+<button class="md:hidden p-2 text-on-surface"><span class="material-symbols-outlined">menu</span></button>
+<div class="flex items-center gap-space-sm">
+<span class="text-headline-md font-semibold text-on-surface dark:text-inverse-on-surface">StitchEase</span>
+</div>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="relative hidden sm:block w-72">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3 text-on-surface-variant pointer-events-none">
+<span class="material-symbols-outlined text-sm">search</span>
+</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-xl text-body-md focus:outline-none focus:border-primary" placeholder="Search orders, customers, or items..." type="text">
+</div>
+<button class="p-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<div class="w-9 h-9 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-md font-semibold">AR</div>
+</div>
+</header>
+<!-- Canvas Scroll Area -->
+<main class="flex-1 overflow-y-auto p-gutter space-y-space-xl">
+<!-- 1. Welcome Header -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/50">
+<div>
+<span class="text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Executive Dashboard</span>
+<h2 class="text-headline-xl font-headline-xl text-on-surface mt-1">Aria Atelier &amp; Tailoring</h2>
+<p class="text-body-md text-on-surface-variant mt-1">Manage client fittings, track custom garment production, and monitor atelier revenue.</p>
+</div>
+<div class="flex items-center gap-space-sm flex-wrap">
+<button class="flex items-center gap-space-xs px-space-md py-2.5 bg-primary-container text-on-primary rounded-xl text-label-md font-medium hover:opacity-95 transition-all shadow-sm">
+<span class="material-symbols-outlined text-sm">add</span>
+<span>+ New Order</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-md py-2.5 bg-surface-container-high text-on-surface rounded-xl text-label-md font-medium hover:bg-surface-variant transition-all">
+<span class="material-symbols-outlined text-sm">person_add</span>
+<span>+ New Customer</span>
+</button>
+</div>
+</div>
+<!-- 2. Key Metrics Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Metric 1 -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/50 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-medium">Active Orders</span>
+<div class="p-2 bg-secondary-container text-on-secondary-container rounded-xl">
+<span class="material-symbols-outlined">shopping_bag</span>
+</div>
+</div>
+<div class="mt-space-md">
+<div class="text-headline-xl font-bold text-on-surface">24</div>
+<div class="flex items-center gap-1 text-body-sm text-on-tertiary-container mt-1">
+<span class="material-symbols-outlined text-xs">trending_up</span>
+<span>+3 compared to last week</span>
+</div>
+</div>
+</div>
+<!-- Metric 2 -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/50 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-medium">Due Today</span>
+<div class="p-2 bg-tertiary-fixed text-on-tertiary-fixed rounded-xl">
+<span class="material-symbols-outlined">event_upcoming</span>
+</div>
+</div>
+<div class="mt-space-md">
+<div class="text-headline-xl font-bold text-on-surface">5</div>
+<div class="flex items-center gap-1 text-body-sm text-on-surface-variant mt-1">
+<span class="material-symbols-outlined text-xs">schedule</span>
+<span>2 ready for final fitting</span>
+</div>
+</div>
+</div>
+<!-- Metric 3 -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/50 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-medium">Overdue</span>
+<div class="p-2 bg-error-container text-on-error-container rounded-xl">
+<span class="material-symbols-outlined">warning</span>
+</div>
+</div>
+<div class="mt-space-md">
+<div class="text-headline-xl font-bold text-error">2</div>
+<div class="flex items-center gap-1 text-body-sm text-error mt-1">
+<span class="material-symbols-outlined text-xs">priority_high</span>
+<span>Requires immediate attention</span>
+</div>
+</div>
+</div>
+<!-- Metric 4 -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/50 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-medium">Monthly Collections</span>
+<div class="p-2 bg-primary-fixed text-on-primary-fixed rounded-xl">
+<span class="material-symbols-outlined">payments</span>
+</div>
+</div>
+<div class="mt-space-md">
+<div class="text-headline-xl font-bold text-on-surface">$14,280</div>
+<div class="flex items-center gap-1 text-body-sm text-on-tertiary-container mt-1">
+<span class="material-symbols-outlined text-xs">trending_up</span>
+<span>+18% from last month</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. Urgent Deliveries & Due Today Section -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 overflow-hidden">
+<div class="p-space-lg flex items-center justify-between border-b border-outline-variant/40">
+<div>
+<h3 class="text-headline-md font-semibold text-on-surface">Urgent Deliveries &amp; Due Today</h3>
+<p class="text-body-sm text-on-surface-variant">Orders requiring prompt delivery or final assembly today.</p>
+</div>
+<button class="text-label-md font-semibold text-primary hover:underline">View All Orders</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant text-label-sm border-b border-outline-variant/40">
+<th class="py-3 px-space-md font-semibold">Order ID</th>
+<th class="py-3 px-space-md font-semibold">Customer Name</th>
+<th class="py-3 px-space-md font-semibold">Garment</th>
+<th class="py-3 px-space-md font-semibold">Promised Date</th>
+<th class="py-3 px-space-md font-semibold">Status Badge</th>
+<th class="py-3 px-space-md font-semibold">Assigned Worker</th>
+<th class="py-3 px-space-md font-semibold">Balance Due</th>
+<th class="py-3 px-space-md font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/20 text-body-md text-on-surface">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-space-md font-medium">#SE-1094</td>
+<td class="py-4 px-space-md">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="A portrait photograph of an elegant middle-aged woman wearing stylish professional attire, neutral warm lighting, high-end editorial styling." src="https://lh3.googleusercontent.com/aida-public/AB6AXuComTDSqgdO-9SIHgY3CspguCop8MTfyIoBvhHNcJRyzmSCEPH0ZvQzJtr_Eei6dvxVP5I_KLO5kRSizHfhy0XdrLMldv0pYraVOeUQvwEXuJH7SeO7q_UvIuIYcEf3ZD2Xbmu2YT38L3QQWxLIVE4dmO_Xi4Wnv1ngNdn1yOIon830m8X7D22hYLc2qQSvFKGQaychY1fmKe1r0kXhwsugqxfctfo3OGQXrPiI3cw7">
+<span>Beatrice Vance</span>
+</div>
+</td>
+<td class="py-4 px-space-md">Silk Evening Gown</td>
+<td class="py-4 px-space-md text-error font-medium">Today, 4:00 PM</td>
+<td class="py-4 px-space-md">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm bg-tertiary-fixed text-on-tertiary-fixed font-medium">Quality Check</span>
+</td>
+<td class="py-4 px-space-md text-on-surface-variant">Master Julian</td>
+<td class="py-4 px-space-md font-medium">$450.00</td>
+<td class="py-4 px-space-md text-right">
+<button class="p-1.5 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-sm">visibility</span></button>
+<button class="p-1.5 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-sm">print</span></button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-space-md font-medium">#SE-1091</td>
+<td class="py-4 px-space-md">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="A professional portrait of a distinguished gentleman in a tailored navy blazer, soft studio lighting, corporate aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBTQpdHgZyyYAk_2lLjrk-BSdDZFScGh09VB3pc_b9XxrsqWjlgP4ou-rxMcNHVbMTrsdwog8ih8RDPWhyHJz-5B_-gyarTuTgwqrhjiZxltsqLeC9Bsp_EI4SsYwbLZrHB4wgKSgzsugc8xyAyhgy8eQIXeyBNdV6EPWGwp4-KxnE4RtuwdDldwW_1dIpoFwi0LFBdg9YSoOdkoj_jvvPcmAEwJlgbOBulh_FdWa3">
+<span>Jonathan Sterling</span>
+</div>
+</td>
+<td class="py-4 px-space-md">Merino Wool Tuxedo</td>
+<td class="py-4 px-space-md text-error font-medium">Today, 6:30 PM</td>
+<td class="py-4 px-space-md">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm bg-secondary-container text-on-secondary-container font-medium">Final Fitting</span>
+</td>
+<td class="py-4 px-space-md text-on-surface-variant">Elena Rostova</td>
+<td class="py-4 px-space-md font-medium">$1,200.00</td>
+<td class="py-4 px-space-md text-right">
+<button class="p-1.5 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-sm">visibility</span></button>
+<button class="p-1.5 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-sm">print</span></button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-space-md font-medium">#SE-1088</td>
+<td class="py-4 px-space-md">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="A portrait of a young woman with chic styling in a bright minimalist atelier, soft natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCSZy4Mv9Si8fNN27ujMU8MjMGxaVF546zzFgPzyVr-NHSffbdze97NykZouxqCgOXMFV2iaUdMpz4KtDHKwJWOXubYkg-uZa8ottP7zsJjkDtVXVVermHeNZIPcytDMtkd5umoDtVZmzQWJRpKSZd29B9BNkRAYHt9vKmUafCDlhERR0Azfk6QZxOneVORIJrcGgQix9wjGJLTPOTrLJ1G8bKEQ2DQrQyydDEAl3eT">
+<span>Clara Montgomery</span>
+</div>
+</td>
+<td class="py-4 px-space-md">Cashmere Winter Coat</td>
+<td class="py-4 px-space-md text-on-surface-variant">Tomorrow</td>
+<td class="py-4 px-space-md">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm bg-surface-container-high text-on-surface-variant font-medium">Stitching</span>
+</td>
+<td class="py-4 px-space-md text-on-surface-variant">Sartoria Team B</td>
+<td class="py-4 px-space-md font-medium">$0.00</td>
+<td class="py-4 px-space-md text-right">
+<button class="p-1.5 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-sm">visibility</span></button>
+<button class="p-1.5 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-sm">print</span></button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/50 transition-colors">
+<td class="py-4 px-space-md font-medium">#SE-1082</td>
+<td class="py-4 px-space-md">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="A portrait of an art director in a sleek modern studio environment, natural lighting, professional atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvqb7UsVM-Wb7HqrhxytxTIOSKNnM3Qg-Y3hCQOAFOTU4JZp-R-16cUFevGwn_OrHkkqDq1h6_j99ibDzSvfmksJANvjYLdvzr9w9Q5jIk6h_oZd3ObDod2-UwuScqzw1UerfijjU9bJoSyiI8fGD7S32oPJTi_Opn6D1c1xL6DR-QpcQzraKs3uNnF__mSFVEhnfQF7j17mOk34lgeyAM7EXMIJnDyY6WozNYcjtT">
+<span>Marcus Vance</span>
+</div>
+</td>
+<td class="py-4 px-space-md">Linen Summer Suit</td>
+<td class="py-4 px-space-md text-error font-medium">2 Days Overdue</td>
+<td class="py-4 px-space-md">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm bg-error-container text-on-error-container font-medium">Delayed</span>
+</td>
+<td class="py-4 px-space-md text-on-surface-variant">Master Julian</td>
+<td class="py-4 px-space-md font-medium">$320.00</td>
+<td class="py-4 px-space-md text-right">
+<button class="p-1.5 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-sm">visibility</span></button>
+<button class="p-1.5 hover:bg-surface-container rounded-lg text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-sm">print</span></button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- 4. Recent Activity Feed & Quick Status Summary Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-md pb-space-xl">
+<!-- Recent Activity Feed (2 Cols) -->
+<div class="lg:col-span-2 bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/50 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<h3 class="text-headline-md font-semibold text-on-surface">Atelier Activity Stream</h3>
+<span class="text-body-sm text-on-surface-variant">Live updates</span>
+</div>
+<div class="space-y-4">
+<div class="flex items-start gap-space-md pb-3 border-b border-outline-variant/20">
+<div class="p-2 bg-secondary-container text-on-secondary-container rounded-full mt-1">
+<span class="material-symbols-outlined text-sm">check_circle</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<p class="text-body-md font-medium text-on-surface">Order #SE-1090 marked as Ready for Delivery</p>
+<span class="text-body-sm text-on-surface-variant">12m ago</span>
+</div>
+<p class="text-body-sm text-on-surface-variant mt-0.5">Completed by Master Julian after final press and quality inspection.</p>
+</div>
+</div>
+<div class="flex items-start gap-space-md pb-3 border-b border-outline-variant/20">
+<div class="p-2 bg-primary-fixed text-on-primary-fixed rounded-full mt-1">
+<span class="material-symbols-outlined text-sm">payments</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<p class="text-body-md font-medium text-on-surface">Payment received ($600.00)</p>
+<span class="text-body-sm text-on-surface-variant">45m ago</span>
+</div>
+<p class="text-body-sm text-on-surface-variant mt-0.5">Deposit processed via credit card for client Clara Montgomery (#SE-1088).</p>
+</div>
+</div>
+<div class="flex items-start gap-space-md pb-3">
+<div class="p-2 bg-surface-container-high text-on-surface-variant rounded-full mt-1">
+<span class="material-symbols-outlined text-sm">straighten</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<p class="text-body-md font-medium text-on-surface">New fitting appointment recorded</p>
+<span class="text-body-sm text-on-surface-variant">2h ago</span>
+</div>
+<p class="text-body-sm text-on-surface-variant mt-0.5">Client Arthur Pendelton booked for bespoke three-piece suit measurements.</p>
+</div>
+</div>
+</div>
+</div>
+<button class="w-full mt-space-md py-2 bg-surface-container-low hover:bg-surface-container text-on-surface rounded-xl text-label-md font-medium transition-all">View All Activity Logs</button>
+</div>
+<!-- Quick Status Summary (1 Col) -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/50 flex flex-col justify-between">
+<div>
+<h3 class="text-headline-md font-semibold text-on-surface mb-space-md">Production Stages</h3>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-body-md mb-1">
+<span class="text-on-surface font-medium">Measurements Taken</span>
+<span class="text-on-surface-variant">8 orders</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 35%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-body-md mb-1">
+<span class="text-on-surface font-medium">Cutting &amp; Prep</span>
+<span class="text-on-surface-variant">6 orders</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 25%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-body-md mb-1">
+<span class="text-on-surface font-medium">Stitching &amp; Assembly</span>
+<span class="text-on-surface-variant">7 orders</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full rounded-full" style="width: 30%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-body-md mb-1">
+<span class="text-on-surface font-medium">Final Quality Check</span>
+<span class="text-on-surface-variant">3 orders</span>
+</div>
+<div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
+<div class="bg-tertiary-container h-full rounded-full" style="width: 10%"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-space-lg p-3 bg-surface-container-low rounded-xl border border-outline-variant/30 flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-on-tertiary-container">info</span>
+<p class="text-body-sm text-on-surface-variant">All atelier workbenches operating at 94% daily efficiency rate.</p>
+</div>
+</div>
+</div>
+</main>
+</div>
+
+
+</body></html>

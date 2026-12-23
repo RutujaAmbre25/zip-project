@@ -1,0 +1,458 @@
+<html class="h-full" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>StitchEase - Customers &amp; Measurements</title>
+<!-- Tailwind CSS Configuration -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-container": "#1e293b",
+            "on-tertiary-container": "#24a375",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#68dba9",
+            "surface-tint": "#545f73",
+            "on-primary-container": "#8590a6",
+            "on-primary": "#ffffff",
+            "on-background": "#191c1e",
+            "secondary-fixed": "#d5e3fd",
+            "surface-container-highest": "#e0e3e5",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#00301f",
+            "on-secondary-container": "#57657b",
+            "on-surface": "#191c1e",
+            "secondary-fixed-dim": "#b9c7e0",
+            "error": "#ba1a1a",
+            "primary-fixed": "#d8e3fb",
+            "on-secondary": "#ffffff",
+            "tertiary": "#00190e",
+            "primary-fixed-dim": "#bcc7de",
+            "surface-container-low": "#f2f4f6",
+            "surface-dim": "#d8dadc",
+            "surface-container-high": "#e6e8ea",
+            "inverse-surface": "#2d3133",
+            "tertiary-fixed": "#85f8c4",
+            "surface": "#f7f9fb",
+            "outline": "#75777d",
+            "inverse-primary": "#bcc7de",
+            "on-tertiary-fixed": "#002114",
+            "error-container": "#ffdad6",
+            "primary": "#091426",
+            "on-surface-variant": "#45474c",
+            "on-secondary-fixed-variant": "#3a485c",
+            "surface-container": "#eceef0",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#005137",
+            "secondary": "#515f74",
+            "surface-bright": "#f7f9fb",
+            "inverse-on-surface": "#eff1f3",
+            "outline-variant": "#c5c6cd",
+            "surface-variant": "#e0e3e5",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#111c2d",
+            "background": "#f7f9fb",
+            "on-secondary-fixed": "#0d1c2f",
+            "secondary-container": "#d5e3fd",
+            "on-primary-fixed-variant": "#3c475a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-xl": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background h-full overflow-hidden flex">
+<!-- SideNavBar (Desktop Shell) -->
+<aside class="hidden md:flex flex-col justify-between w-64 p-space-md bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant dark:border-outline h-screen flex-shrink-0">
+<div class="flex flex-col gap-space-lg">
+<!-- Header Brand -->
+<div class="flex items-center gap-space-sm px-space-xs py-space-xs">
+<div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-on-primary font-bold text-headline-sm">S</div>
+<div>
+<h1 class="text-headline-sm font-semibold text-on-surface dark:text-inverse-on-surface">StitchEase</h1>
+<p class="text-body-sm text-on-surface-variant">Boutique Atelier</p>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1">
+<!-- Dashboard -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-250" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<!-- Customers (Active) -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm bg-secondary-container dark:bg-secondary text-on-secondary-container dark:text-on-secondary font-bold rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="group" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-md text-label-md">Customers</span>
+</a>
+<!-- Orders -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="shopping_bag">shopping_bag</span>
+<span class="font-label-md text-label-md">Orders</span>
+</a>
+<!-- Workboard -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="view_kanban">view_kanban</span>
+<span class="font-label-md text-label-md">Workboard</span>
+</a>
+<!-- Inventory -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span class="font-label-md text-label-md">Inventory</span>
+</a>
+<!-- Payments -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-label-md text-label-md">Payments</span>
+</a>
+<!-- Deliveries -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="local_shipping">local_shipping</span>
+<span class="font-label-md text-label-md">Deliveries</span>
+</a>
+<!-- Reports -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="bar_chart">bar_chart</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<!-- Settings -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<!-- User Footer Profile -->
+<div class="flex items-center gap-space-sm pt-space-md border-t border-outline-variant">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="A professional portrait of an experienced atelier master tailor with warm lighting and a sophisticated background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBatCcqXjTCjd1Pr6Ejwr64vC0GNLFJy-xbz0DqgKz5sabjytB3kzOaXR8LHA0g6TkO-6g5aO_kWx0Cuq9Rsi9-Axix_KahLmj5EWcCZydTGxGbtMnhiyFqdG3LKO4ijeKUYlmdLQg7BFlfZ8L9SUKzslCOmjA16VKuQpGzj2FsnApI38tL_mLTFvG4PuI7e2SQhIuMIfTG3CBfw7Gs2AJWyYPYiVOzZwMakcmMMk8W"/>
+<div class="flex flex-col overflow-hidden">
+<span class="font-label-md text-label-md truncate text-on-surface">Eleanor Vance</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Master Cutter</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col h-screen overflow-hidden">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md bg-surface dark:bg-inverse-surface border-b border-outline-variant dark:border-outline flex-shrink-0">
+<div class="flex items-center gap-space-md">
+<button class="md:hidden text-on-surface">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<span class="text-headline-md font-headline-md font-semibold text-on-surface dark:text-inverse-on-surface">StitchEase</span>
+</div>
+<!-- Search & Quick Actions -->
+<div class="flex items-center gap-space-md">
+<div class="relative w-72">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-sm" data-icon="search">search</span>
+</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary" placeholder="Search global records..." type="text"/>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-variant transition-all">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+</div>
+</header>
+<!-- Workspace Canvas -->
+<main class="flex-1 flex overflow-hidden relative">
+<!-- Main Listing & Filters Panel -->
+<div class="flex-1 flex flex-col p-gutter overflow-y-auto">
+<!-- Header & Action Row -->
+<div class="flex justify-between items-center mb-space-lg">
+<div>
+<h2 class="text-headline-lg font-headline-lg text-on-surface">Customer Directory &amp; Measurements</h2>
+<p class="text-body-md text-on-surface-variant">Manage atelier clients, precise anatomical measurements, and historical orders.</p>
+</div>
+<button class="bg-primary-container text-on-primary px-space-md py-2.5 rounded-lg font-label-md flex items-center gap-space-sm hover:opacity-95 transition-all shadow-sm">
+<span class="material-symbols-outlined text-sm" data-icon="person_add">person_add</span>
+<span>+ Add Customer</span>
+</button>
+</div>
+<!-- Filter Tabs & Search Bar -->
+<div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-space-md mb-space-lg">
+<!-- Filter Tabs -->
+<div class="flex items-center gap-space-xs bg-surface-container-low p-1 rounded-lg border border-outline-variant">
+<button class="px-space-md py-1.5 rounded-md bg-surface text-on-surface font-label-md shadow-xs transition-all">All Customers</button>
+<button class="px-space-md py-1.5 rounded-md text-on-surface-variant hover:text-on-surface font-label-md transition-all">VIP</button>
+<button class="px-space-md py-1.5 rounded-md text-on-surface-variant hover:text-on-surface font-label-md transition-all">Active Orders</button>
+</div>
+<!-- Table Search Input -->
+<div class="relative w-full sm:w-80">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-sm" data-icon="search">search</span>
+</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:border-primary" placeholder="Filter by name, phone or tag..." type="text"/>
+</div>
+</div>
+<!-- Customer List Table -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-xs">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low text-on-surface-variant font-label-md text-label-sm">
+<th class="py-3 px-space-lg font-semibold">Name</th>
+<th class="py-3 px-space-lg font-semibold">Phone</th>
+<th class="py-3 px-space-lg font-semibold">Total Orders</th>
+<th class="py-3 px-space-lg font-semibold">Last Visit</th>
+<th class="py-3 px-space-lg font-semibold">Active Balance</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<!-- Customer Row 1 (Selected) -->
+<tr class="hover:bg-surface-container-low/50 cursor-pointer transition-colors bg-secondary-container/20 border-l-4 border-l-primary" onclick="togglePanel(true)">
+<td class="py-4 px-space-lg flex items-center gap-space-md">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="A professional headshot portrait of a smiling female client with sophisticated styling and natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDh9JX_1vYzlR1B3XUlgsMDYADlJtwTMhtHoyoN4dhye_yaEkG4wGLE7Y4KN0nAif4iL06BCRNN8jmkcSt74fSTRkneHGDBUH1JySpyJVsrwddSIo0F01Ty_6dVIa5Tz9iMcdW3QWEqguP_U8C2P_UfTKDG_bnjfJ5SlzcAGUoHBg-SWPTso-g2dwNTPFYsUrlZnlzLMHpDsvUTCtKtWqmUdCQEm-LIii_ZyxqREz5E"/>
+<div>
+<div class="font-label-md text-on-surface">Genevieve Dupont</div>
+<div class="text-body-sm text-on-surface-variant">VIP Atelier Client</div>
+</div>
+</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">+1 (555) 382-9102</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">14</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">02 Dec 2026</td>
+<td class="py-4 px-space-lg font-label-md text-on-tertiary-container">$450.00</td>
+</tr>
+<!-- Customer Row 2 -->
+<tr class="hover:bg-surface-container-low/50 cursor-pointer transition-colors" onclick="togglePanel(true)">
+<td class="py-4 px-space-lg flex items-center gap-space-md">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="A clean portrait photograph of an elegant man dressed in a bespoke tailored suit in an atelier studio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNl7tOw68r2xUpi1qbewnHLUaANKmNFD6dL_GsoL9J5uKVl_sqlEGI84PJ5SA12elZuqXuYdPNa0F1dmgFuvtk52RSzIfR09aCOa1p3D2dlbm6mMMGDMV1XL37_OeN6MGI3FzxFsqTtQaXJk9MsZp7kTkKMUXN3Rv2YuwS6KZdZEwtjtvbWmwoZxjaw1rR4kbA3Tiuwr1Ta87hVCJVhLZ1VX1OWemdcpc49m4ESwNU"/>
+<div>
+<div class="font-label-md text-on-surface">Alistair Sterling</div>
+<div class="text-body-sm text-on-surface-variant">Standard Client</div>
+</div>
+</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">+1 (555) 849-2210</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">5</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">18 Nov 2026</td>
+<td class="py-4 px-space-lg font-label-md text-on-surface">$0.00</td>
+</tr>
+<!-- Customer Row 3 -->
+<tr class="hover:bg-surface-container-low/50 cursor-pointer transition-colors" onclick="togglePanel(true)">
+<td class="py-4 px-space-lg flex items-center gap-space-md">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="A professional studio photograph of a young woman wearing contemporary minimalist attire." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAm4-NpWi7ZmU-bXOr-BNGsZ9jNTF-b1sIzgZ6NgK2JXiJADBWGICyoT_ZttBkWj0dyU9HYIwO4Pcwt4XfsmgpJ-k0xPGOzu6q6x5oUiM_U4Kb5Xak0GyHejXbEeGbgRJp5ZiWc5umyQBytKx19eEVJMpqE01_8yskxi-3_bUWUjD7gLAfSI77E3qLRI1J9yN7PoYcFb4b9tB2Em0i_F0Np4ZoaL-agQgHuAjivoLjS"/>
+<div>
+<div class="font-label-md text-on-surface">Beatrice Thorne</div>
+<div class="text-body-sm text-on-surface-variant">VIP Atelier Client</div>
+</div>
+</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">+1 (555) 912-4433</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">9</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">29 Oct 2026</td>
+<td class="py-4 px-space-lg font-label-md text-on-tertiary-container">$1,200.00</td>
+</tr>
+<!-- Customer Row 4 -->
+<tr class="hover:bg-surface-container-low/50 cursor-pointer transition-colors" onclick="togglePanel(true)">
+<td class="py-4 px-space-lg flex items-center gap-space-md">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="A sharp profile portrait of a mature male client with refined casual styling against a neutral backdrop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAE3mCCjLamZoEvaf7PDcr0_qsTo8xmf6KveIebflBiEX-AlDG_W5SkRfPOrvxnstycIFBRuhdsoJJSMH5jb-AG2lN6rvJ1CcxDUFDQchc5bLO9gXDia4OkHky0Q8wRtQwjMUMhAUHxeeWXlhGKPoptNVVOHdA03KNBedNhvlq7sPB2gH2dRuQQpE8-WkAZrmnGn0zAZm4rYTRwyJfyXxhQr0oX9wLli_gf2ba-kz4B"/>
+<div>
+<div class="font-label-md text-on-surface">Marcus Vance</div>
+<div class="text-body-sm text-on-surface-variant">Standard Client</div>
+</div>
+</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">+1 (555) 234-8890</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">3</td>
+<td class="py-4 px-space-lg text-body-md text-on-surface">05 Oct 2026</td>
+<td class="py-4 px-space-lg font-label-md text-on-surface">$150.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Customer Detail Side Panel (Initially Open for Genevieve Dupont) -->
+<aside class="w-[480px] bg-surface-container-lowest border-l border-outline-variant flex flex-col h-full shadow-lg transition-all duration-300" id="detail-panel">
+<!-- Panel Header -->
+<div class="flex justify-between items-center px-space-lg py-space-md border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary" data-icon="badge">badge</span>
+<h3 class="text-headline-md font-headline-md text-on-surface">Customer Profile</h3>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface p-1 rounded-md hover:bg-surface-container" onclick="togglePanel(false)">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<!-- Panel Body Scrollable Content -->
+<div class="flex-1 overflow-y-auto p-space-lg flex flex-col gap-space-lg">
+<!-- Profile Card -->
+<div class="bg-surface-container-low p-space-md rounded-xl border border-outline-variant flex items-start gap-space-md">
+<img class="w-16 h-16 rounded-full object-cover shadow-sm" data-alt="A detailed professional headshot portrait of Genevieve Dupont showing refined features, soft studio lighting, and elegant corporate attire." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA3uYsJdRWuDe7gLyvTguJ7Rgfj0qxUh-y845V15JljPdmvk-aAgguRtnvVSRXqLnQLRggo21sxKVAHzzfe7tVYt1v8kKJN41Lfdy3P7SMX6fBxtQC8Wa-6miwwQUl-IzaTbhJFB-e13Wc-_5DZ7UCSHEdlPfKEzgOfg1XoKASBdjj_w09IxquiDUVdiu71UxZ8qvdEac6wiKIlyxNbkFHPYhuQvyOmd9Wuw2sURYIj"/>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<h4 class="text-headline-sm font-headline-sm text-on-surface">Genevieve Dupont</h4>
+<span class="bg-secondary-container text-on-secondary-container px-2.5 py-0.5 rounded-full text-body-sm font-semibold">VIP</span>
+</div>
+<p class="text-body-sm text-on-surface-variant mt-0.5">genevieve.d@atelierprime.com</p>
+<p class="text-body-sm text-on-surface-variant">+1 (555) 382-9102</p>
+<div class="mt-2 text-body-sm text-on-surface flex items-center gap-1">
+<span class="material-symbols-outlined text-xs" data-icon="location_on">location_on</span>
+<span>742 Evergreen Terrace, Suite 4B</span>
+</div>
+</div>
+</div>
+<!-- Measurements Section -->
+<div class="flex flex-col gap-space-md">
+<div class="flex justify-between items-center">
+<h4 class="text-headline-sm font-headline-sm text-on-surface flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary" data-icon="straighten">straighten</span>
+<span>Measurement History</span>
+</h4>
+<button class="text-primary hover:underline font-label-md text-label-md flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+<span>Record New Measurement Version</span>
+</button>
+</div>
+<!-- Version 2 (Latest) -->
+<div class="bg-surface border border-outline-variant rounded-xl p-space-md shadow-xs">
+<div class="flex justify-between items-center mb-space-sm pb-space-sm border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="bg-primary-container text-on-primary px-2 py-0.5 rounded text-body-sm font-bold">v2 (Latest)</span>
+<span class="text-body-sm text-on-surface-variant">02 Dec 2026</span>
+</div>
+<span class="text-body-sm text-on-tertiary-container font-semibold">Verified Fit Session</span>
+</div>
+<div class="mb-space-sm">
+<span class="text-body-sm font-semibold text-on-surface-variant uppercase tracking-wider">Garment Category: Evening Gown &amp; Blazer</span>
+</div>
+<!-- Measurement Grid -->
+<div class="grid grid-cols-3 gap-space-sm bg-surface-container-low p-3 rounded-lg mb-space-sm">
+<div>
+<div class="text-body-sm text-on-surface-variant">Chest / Bust</div>
+<div class="font-label-md text-on-surface">36.5 in</div>
+</div>
+<div>
+<div class="text-body-sm text-on-surface-variant">Waist</div>
+<div class="font-label-md text-on-surface">28.0 in</div>
+</div>
+<div>
+<div class="text-body-sm text-on-surface-variant">Length</div>
+<div class="font-label-md text-on-surface">58.5 in</div>
+</div>
+</div>
+<div class="text-body-sm text-on-surface bg-surface-container p-2.5 rounded-lg border-l-2 border-primary">
+<span class="font-semibold">Fit Notes:</span> Client requested slightly relaxed ease across shoulders (+0.5in). Double-checked high-waist dart placement.
+              </div>
+</div>
+<!-- Version 1 -->
+<div class="bg-surface border border-outline-variant rounded-xl p-space-md shadow-xs opacity-90">
+<div class="flex justify-between items-center mb-space-sm pb-space-sm border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="bg-surface-variant text-on-surface px-2 py-0.5 rounded text-body-sm font-bold">v1</span>
+<span class="text-body-sm text-on-surface-variant">14 Oct 2026</span>
+</div>
+<span class="text-body-sm text-on-surface-variant">Initial Consultation</span>
+</div>
+<div class="mb-space-sm">
+<span class="text-body-sm font-semibold text-on-surface-variant uppercase tracking-wider">Garment Category: Formal Cocktail Dress</span>
+</div>
+<!-- Measurement Grid -->
+<div class="grid grid-cols-3 gap-space-sm bg-surface-container-low p-3 rounded-lg mb-space-sm">
+<div>
+<div class="text-body-sm text-on-surface-variant">Chest / Bust</div>
+<div class="font-label-md text-on-surface">36.0 in</div>
+</div>
+<div>
+<div class="text-body-sm text-on-surface-variant">Waist</div>
+<div class="font-label-md text-on-surface">27.5 in</div>
+</div>
+<div>
+<div class="text-body-sm text-on-surface-variant">Length</div>
+<div class="font-label-md text-on-surface">58.0 in</div>
+</div>
+</div>
+<div class="text-body-sm text-on-surface bg-surface-container p-2.5 rounded-lg border-l-2 border-outline">
+<span class="font-semibold">Fit Notes:</span> Standard baseline profile recorded. Posture is slightly erect.
+              </div>
+</div>
+</div>
+<!-- Linked Order History Section -->
+<div class="flex flex-col gap-space-md">
+<h4 class="text-headline-sm font-headline-sm text-on-surface flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary" data-icon="shopping_bag">shopping_bag</span>
+<span>Linked Order History</span>
+</h4>
+<div class="flex flex-col gap-space-sm">
+<!-- Order Item 1 -->
+<div class="flex justify-between items-center p-3 bg-surface border border-outline-variant rounded-xl">
+<div>
+<div class="font-label-md text-on-surface">#SE-8902 - Silk Evening Gown</div>
+<div class="text-body-sm text-on-surface-variant">Due: 15 Dec 2026</div>
+</div>
+<span class="bg-tertiary-fixed text-on-tertiary-fixed px-2.5 py-1 rounded-full text-body-sm font-semibold">Stitch Phase</span>
+</div>
+<!-- Order Item 2 -->
+<div class="flex justify-between items-center p-3 bg-surface border border-outline-variant rounded-xl">
+<div>
+<div class="font-label-md text-on-surface">#SE-8431 - Tailored Wool Blazer</div>
+<div class="text-body-sm text-on-surface-variant">Completed: 20 Oct 2026</div>
+</div>
+<span class="bg-surface-container-high text-on-surface px-2.5 py-1 rounded-full text-body-sm font-semibold">Delivered</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Panel Footer -->
+<div class="p-space-md border-t border-outline-variant bg-surface-container-low flex justify-end gap-space-sm">
+<button class="px-space-md py-2 border border-outline-variant rounded-lg font-label-md text-on-surface hover:bg-surface-variant transition-all" onclick="togglePanel(false)">Close</button>
+<button class="px-space-md py-2 bg-primary text-on-primary rounded-lg font-label-md hover:opacity-95 transition-all">Edit Profile</button>
+</div>
+</aside>
+</main>
+</div>
+<script>
+    function togglePanel(show) {
+      const panel = document.getElementById('detail-panel');
+      if (show) {
+        panel.classList.remove('translate-x-full', 'hidden');
+      } else {
+        panel.classList.add('translate-x-full');
+      }
+    }
+  </script>
+</body></html>

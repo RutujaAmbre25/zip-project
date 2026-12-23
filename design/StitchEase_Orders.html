@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>StitchEase - Orders Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-container": "#1e293b",
+            "on-tertiary-container": "#24a375",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#68dba9",
+            "surface-tint": "#545f73",
+            "on-primary-container": "#8590a6",
+            "on-primary": "#ffffff",
+            "on-background": "#191c1e",
+            "secondary-fixed": "#d5e3fd",
+            "surface-container-highest": "#e0e3e5",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#00301f",
+            "on-secondary-container": "#57657b",
+            "on-surface": "#191c1e",
+            "secondary-fixed-dim": "#b9c7e0",
+            "error": "#ba1a1a",
+            "primary-fixed": "#d8e3fb",
+            "on-secondary": "#ffffff",
+            "tertiary": "#00190e",
+            "primary-fixed-dim": "#bcc7de",
+            "surface-container-low": "#f2f4f6",
+            "surface-dim": "#d8dadc",
+            "surface-container-high": "#e6e8ea",
+            "inverse-surface": "#2d3133",
+            "tertiary-fixed": "#85f8c4",
+            "surface": "#f7f9fb",
+            "outline": "#75777d",
+            "inverse-primary": "#bcc7de",
+            "on-tertiary-fixed": "#002114",
+            "error-container": "#ffdad6",
+            "primary": "#091426",
+            "on-surface-variant": "#45474c",
+            "on-secondary-fixed-variant": "#3a485c",
+            "surface-container": "#eceef0",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#005137",
+            "secondary": "#515f74",
+            "surface-bright": "#f7f9fb",
+            "inverse-on-surface": "#eff1f3",
+            "outline-variant": "#c5c6cd",
+            "surface-variant": "#e0e3e5",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#111c2d",
+            "background": "#f7f9fb",
+            "on-secondary-fixed": "#0d1c2f",
+            "secondary-container": "#d5e3fd",
+            "on-primary-fixed-variant": "#3c475a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-xl": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+            "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "500"}],
+            "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "500"}],
+            "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "500"}],
+            "headline-xl": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+            "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+            "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "headline-sm": ["16px", {"lineHeight": "24px", "fontWeight": "500"}]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex antialiased">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col justify-between w-64 p-space-md bg-surface-container-low border-r border-outline-variant h-screen sticky top-0">
+<div class="flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-sm px-space-xs">
+<div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-on-primary font-headline-md font-semibold">SE</div>
+<div>
+<h1 class="text-headline-sm font-semibold text-on-surface">StitchEase</h1>
+<p class="text-body-sm text-on-surface-variant">Boutique Atelier</p>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">group</span>
+<span class="text-label-md">Customers</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm bg-secondary-container text-on-secondary-container font-bold rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">shopping_bag</span>
+<span class="text-label-md">Orders</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">view_kanban</span>
+<span class="text-label-md">Workboard</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span class="text-label-md">Inventory</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="text-label-md">Payments</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">local_shipping</span>
+<span class="text-label-md">Deliveries</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+<span class="text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-on-surface-variant rounded-lg hover:bg-surface-variant hover:text-on-surface transition-all duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<div class="flex items-center gap-space-sm pt-space-md border-t border-outline-variant">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="A professional studio portrait of a master tailor with a kind expression, wearing a tailored navy blazer, standing inside a high-end luxury atelier with bolts of rich fabrics in the softly lit background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD04OEETUSIOpu_7hH5cBe3fA-xUBuV7_w0ZDnHBSYZ3Ef7in4ImCJYNz3sMQOJc5imDvXgGslEPGjblc638e1Vn40eUI_7ihR-fAERX2FJen3iTR-MYDdeWvpecNmJaGub8FlppqJkL4SQN30B8SqSMyVDvL2J8gci0_OMFZph6G7EuCLMj2e9p97qAazve4cj9bPsWzufiFOA9IIvheqyE5of0dmuJmNipF1_LW-2"/>
+<div class="overflow-hidden">
+<p class="text-label-md font-semibold text-on-surface truncate">Eleanor Vance</p>
+<p class="text-body-sm text-on-surface-variant truncate">Master Tailor</p>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md bg-surface border-b border-outline-variant sticky top-0 z-10">
+<div class="flex items-center gap-space-md">
+<button class="md:hidden text-on-surface">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h2 class="text-headline-md font-headline-md text-on-surface font-semibold">Orders Management</h2>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="relative hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-sm">search</span>
+<input class="pl-9 pr-4 py-2 bg-surface-container rounded-lg border-none text-body-md text-on-surface focus:ring-2 focus:ring-primary w-64" placeholder="Search orders, clients..." type="text"/>
+</div>
+<button class="flex items-center gap-space-xs bg-primary text-on-primary px-4 py-2 rounded-lg text-label-md font-semibold hover:opacity-90 transition-all">
+<span class="material-symbols-outlined text-sm">add</span>
+          New Order
+        </button>
+</div>
+</header>
+<!-- Content Canvas -->
+<main class="flex-1 p-gutter overflow-y-auto">
+<!-- Filters & Controls -->
+<div class="flex flex-wrap items-center justify-between gap-space-md mb-space-lg">
+<div class="flex flex-wrap items-center gap-space-sm">
+<!-- Status Filter -->
+<div class="relative">
+<select class="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-label-md text-on-surface focus:ring-1 focus:ring-primary">
+<option>Status: All</option>
+<option>Cutting</option>
+<option>Stitching</option>
+<option>Quality Check</option>
+<option>Ready</option>
+<option>Delivered</option>
+</select>
+</div>
+<!-- Priority Filter -->
+<div class="relative">
+<select class="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-label-md text-on-surface focus:ring-1 focus:ring-primary">
+<option>Priority: All</option>
+<option>Urgent</option>
+<option>Normal</option>
+<option>Low</option>
+</select>
+</div>
+<!-- Worker Filter -->
+<div class="relative">
+<select class="bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-label-md text-on-surface focus:ring-1 focus:ring-primary">
+<option>Worker: All</option>
+<option>Marcus Chen</option>
+<option>Elena Rostova</option>
+<option>Sarah Jenkins</option>
+</select>
+</div>
+</div>
+<div class="text-body-sm text-on-surface-variant">
+          Showing <span class="font-semibold text-on-surface">5</span> of <span class="font-semibold text-on-surface">38</span> Active Orders
+        </div>
+</div>
+<!-- Data Table -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant text-label-md text-on-surface-variant">
+<th class="p-4 font-semibold">Order ID</th>
+<th class="p-4 font-semibold">Customer Name &amp; Phone</th>
+<th class="p-4 font-semibold">Garment Category</th>
+<th class="p-4 font-semibold">Version</th>
+<th class="p-4 font-semibold">Promised Date</th>
+<th class="p-4 font-semibold">Status Stage</th>
+<th class="p-4 font-semibold">Worker</th>
+<th class="p-4 font-semibold">Price &amp; Balance</th>
+<th class="p-4 font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant text-body-md">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-4 font-semibold text-primary">#SE-1048</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">Arthur Pendelton</div>
+<div class="text-body-sm text-on-surface-variant">+1 (555) 382-9100</div>
+</td>
+<td class="p-4 text-on-surface">Bespoke Three-Piece Suit</td>
+<td class="p-4"><span class="bg-surface-variant px-2 py-0.5 rounded text-body-sm font-semibold">v2.1</span></td>
+<td class="p-4 text-on-surface">Oct 24, 2023</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-label-sm bg-secondary-container text-on-secondary-container font-semibold">
+                    Stitching
+                  </span>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="Close up studio portrait of a professional Asian male tailor wearing a crisp white shirt, focused and smiling gently in a bright luxury atelier workshop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD89s1f6wq623hXfzasGfLoEoxIJFr-InME_cZRGyTCh9a07NAu0Hs4YLMKYBnQ5hbOVCf-JPlj4EyCg2MaAoGtVVD-i_FWVsPwxua95b2Z_1KDDX82rGQQp5mGLtwa4T-XUCPaX3848aw_cBQ_79vYaSlKYAIYty19oMQ9AJwj7wIO9otabBXYxU6GRueI7V8lEC1ozrepxuTr1xrHsDI-NkCpe-QqyXgurHVC6SJ-"/>
+<span class="text-body-sm text-on-surface">Marcus</span>
+</div>
+</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">$1,450.00</div>
+<div class="text-body-sm text-error">Bal: $450.00</div>
+</td>
+<td class="p-4 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" onclick="openDrawer()" title="View Details">
+<span class="material-symbols-outlined text-sm">visibility</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Update Status">
+<span class="material-symbols-outlined text-sm">edit_note</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Print Receipt">
+<span class="material-symbols-outlined text-sm">print</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-4 font-semibold text-primary">#SE-1049</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">Lady Beatrice</div>
+<div class="text-body-sm text-on-surface-variant">+1 (555) 901-2234</div>
+</td>
+<td class="p-4 text-on-surface">Silk Bridal Lehenga</td>
+<td class="p-4"><span class="bg-surface-variant px-2 py-0.5 rounded text-body-sm font-semibold">v1.0</span></td>
+<td class="p-4 text-on-surface">Nov 02, 2023</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-label-sm bg-tertiary-fixed text-on-tertiary-fixed font-semibold">
+                    Cutting
+                  </span>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="Portrait of an experienced female tailor with blonde hair tied back, wearing measuring tape around her neck inside a sunlit workshop filled with garments." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAByBALC9jieEi6U5mFofGdTZv-Yp5gPZZY9iq_aRJaNaFpvu4r0Hd66QTeNoQrsDeG_7G13QT3d1nTwnaP6PvXuGgj7y3Ip8xtK_PYM4BniE568Hlbl8WmANp6cjF8eZHl_fJMg38klku3nll5_XRuL22bAFgGoQY4-yYhABc9RRfHMBYaSJ59hsXcSrFkN2eXMtSHCrQ8VGlM6p65W4gnzLSnKdXQeHW9oIv_ERUd"/>
+<span class="text-body-sm text-on-surface">Elena</span>
+</div>
+</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">$2,800.00</div>
+<div class="text-body-sm text-error">Bal: $1,400.00</div>
+</td>
+<td class="p-4 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" onclick="openDrawer()" title="View Details">
+<span class="material-symbols-outlined text-sm">visibility</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Update Status">
+<span class="material-symbols-outlined text-sm">edit_note</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Print Receipt">
+<span class="material-symbols-outlined text-sm">print</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-4 font-semibold text-primary">#SE-1050</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">Julian Sterling</div>
+<div class="text-body-sm text-on-surface-variant">+1 (555) 442-8819</div>
+</td>
+<td class="p-4 text-on-surface">Cashmere Overcoat</td>
+<td class="p-4"><span class="bg-surface-variant px-2 py-0.5 rounded text-body-sm font-semibold">v3.2</span></td>
+<td class="p-4 text-on-surface">Oct 20, 2023</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-label-sm bg-primary-fixed text-on-primary-fixed font-semibold">
+                    Quality Check
+                  </span>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="Portrait of a friendly artisan tailor with a warm smile, wearing a dark work apron in an atelier with tools and fabrics." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJHa_Wep-sgxnPF9CA0Ndh0WQW5Wxlkj3_k2mt7OpHjSIhuGQ0xagNM33b99evZosTaocKl5LQuac0Sf21I6-sl6WQWWl-7Brx6-Sq8T1NTgVAodYe9BD369IzjY8-o6WbtWM4P2HwSyxcEXRFa9GGAK9bt4INCfshrYoIEQZ2Om6jAKvgdM_KuUZuNorrqd4I3ESSTXbGzGmGahgWdkS3MiFpbZbpV15bKHV5ARxU"/>
+<span class="text-body-sm text-on-surface">Sarah</span>
+</div>
+</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">$950.00</div>
+<div class="text-body-sm text-on-tertiary-container">Paid in Full</div>
+</td>
+<td class="p-4 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" onclick="openDrawer()" title="View Details">
+<span class="material-symbols-outlined text-sm">visibility</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Update Status">
+<span class="material-symbols-outlined text-sm">edit_note</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Print Receipt">
+<span class="material-symbols-outlined text-sm">print</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-4 font-semibold text-primary">#SE-1051</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">Sophia Martinez</div>
+<div class="text-body-sm text-on-surface-variant">+1 (555) 712-4902</div>
+</td>
+<td class="p-4 text-on-surface">Velvet Evening Gown</td>
+<td class="p-4"><span class="bg-surface-variant px-2 py-0.5 rounded text-body-sm font-semibold">v1.1</span></td>
+<td class="p-4 text-on-surface">Oct 18, 2023</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-label-sm bg-tertiary-fixed-dim text-tertiary font-semibold">
+                    Ready
+                  </span>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="Portrait of an experienced female tailor with blonde hair tied back, wearing measuring tape around her neck inside a sunlit workshop filled with garments." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAeARRmiO_riRJizYd3AIFFepPRUxlHULHFvqQLR6mHnREzxkHGAz0sTPFnpqDvdC_LUPJZaYCoVVbH71tPdOK3TUKiqPTM__2OIJA1Zhu8xr_alBxDecoUmHPTBqmpLa6r6I7bR82F8c1coIHKSPLerd5mYkpJK-JssABn8ZpiYX9gNg6X_qdarzF1melKzrSFoK03XdlcvDuwlpXPdgNOqGLALH3X8X5ScZCZ1G8C"/>
+<span class="text-body-sm text-on-surface">Elena</span>
+</div>
+</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">$1,200.00</div>
+<div class="text-body-sm text-on-tertiary-container">Paid in Full</div>
+</td>
+<td class="p-4 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" onclick="openDrawer()" title="View Details">
+<span class="material-symbols-outlined text-sm">visibility</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Update Status">
+<span class="material-symbols-outlined text-sm">edit_note</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Print Receipt">
+<span class="material-symbols-outlined text-sm">print</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-4 font-semibold text-primary">#SE-1052</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">Dr. Harrison Wells</div>
+<div class="text-body-sm text-on-surface-variant">+1 (555) 231-9876</div>
+</td>
+<td class="p-4 text-on-surface">Merino Wool Tuxedo</td>
+<td class="p-4"><span class="bg-surface-variant px-2 py-0.5 rounded text-body-sm font-semibold">v2.0</span></td>
+<td class="p-4 text-on-surface">Oct 15, 2023</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-label-sm bg-surface-container-high text-on-surface-variant font-semibold">
+                    Delivered
+                  </span>
+</td>
+<td class="p-4">
+<div class="flex items-center gap-2">
+<img class="w-7 h-7 rounded-full object-cover" data-alt="Close up studio portrait of a professional Asian male tailor wearing a crisp white shirt, focused and smiling gently in a bright luxury atelier workshop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIcyoqSwfF8OG1MKsaj1KaUWOfWvQEm2xD0-ESSUWWLKgwDb-6uqi49NzJVMhNyMg9Wby1YL-snN2eegSVz246s_t3O2zK0Q7notNxN7EEOqStrAcpXV3WQdBkXP-xs1OZBp-bPAaHT9JUJ4TH8jaW1Yd_C3ot_wtYlsmRDoRmNMry4PJ5OU4lvUFgdv4HKRpMfZHCBBGhDoa2NVB27czkuDu3deohs89NjuaKE69C"/>
+<span class="text-body-sm text-on-surface">Marcus</span>
+</div>
+</td>
+<td class="p-4">
+<div class="font-semibold text-on-surface">$1,850.00</div>
+<div class="text-body-sm text-on-tertiary-container">Paid in Full</div>
+</td>
+<td class="p-4 text-right">
+<div class="flex items-center justify-end gap-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" onclick="openDrawer()" title="View Details">
+<span class="material-symbols-outlined text-sm">visibility</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Update Status">
+<span class="material-symbols-outlined text-sm">edit_note</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" title="Print Receipt">
+<span class="material-symbols-outlined text-sm">print</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+</div>
+<!-- Order Details Drawer / Modal Preview -->
+<div class="fixed inset-0 bg-primary/40 backdrop-blur-xs z-50 flex justify-end transition-opacity duration-300 opacity-0 pointer-events-none" id="orderDrawer">
+<div class="w-full max-w-xl bg-surface h-full shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300" id="drawerContent">
+<!-- Drawer Header -->
+<div class="flex items-center justify-between px-gutter py-space-md border-b border-outline-variant bg-surface-container-low">
+<div>
+<span class="text-label-sm bg-secondary-container text-on-secondary-container px-2.5 py-0.5 rounded font-semibold">Active Order</span>
+<h3 class="text-headline-md font-semibold text-on-surface mt-1">Order #SE-1048 Details</h3>
+</div>
+<button class="p-2 hover:bg-surface-variant rounded-full text-on-surface-variant hover:text-on-surface" onclick="closeDrawer()">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Drawer Body -->
+<div class="flex-1 p-gutter overflow-y-auto space-y-space-lg">
+<!-- Customer & Garment Quick Info -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant grid grid-cols-2 gap-space-md">
+<div>
+<p class="text-body-sm text-on-surface-variant">Client</p>
+<p class="text-label-md font-semibold text-on-surface">Arthur Pendelton</p>
+<p class="text-body-sm text-on-surface-variant mt-1">+1 (555) 382-9100</p>
+</div>
+<div>
+<p class="text-body-sm text-on-surface-variant">Garment Category</p>
+<p class="text-label-md font-semibold text-on-surface">Bespoke Three-Piece Suit</p>
+<p class="text-body-sm text-primary mt-1 font-semibold">Measurement Version v2.1</p>
+</div>
+</div>
+<!-- Timeline Stepper -->
+<div>
+<h4 class="text-label-md font-semibold text-on-surface mb-space-sm">Production Lifecycle</h4>
+<div class="flex items-center justify-between bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant">
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center text-label-sm font-semibold">1</div>
+<span class="text-body-sm text-on-surface mt-1 font-semibold">Measured</span>
+</div>
+<div class="flex-1 h-0.5 bg-primary mx-2"></div>
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center text-label-sm font-semibold">2</div>
+<span class="text-body-sm text-on-surface mt-1 font-semibold">Cutting</span>
+</div>
+<div class="flex-1 h-0.5 bg-primary mx-2"></div>
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center text-label-sm font-semibold">3</div>
+<span class="text-body-sm text-on-secondary-container mt-1 font-semibold">Stitching</span>
+</div>
+<div class="flex-1 h-0.5 bg-outline-variant mx-2"></div>
+<div class="flex flex-col items-center">
+<div class="w-8 h-8 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center text-label-sm font-semibold">4</div>
+<span class="text-body-sm text-on-surface-variant mt-1">Quality</span>
+</div>
+</div>
+</div>
+<!-- Design References -->
+<div>
+<h4 class="text-label-md font-semibold text-on-surface mb-space-sm">Design References &amp; Swatches</h4>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="rounded-xl overflow-hidden border border-outline-variant h-36 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="High quality close up of rich navy blue Italian wool fabric with fine herringbone weave texture, brightly lit in a clean modern atelier." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_FKhoJ9qnvQU1ZG20DCnbnPBdMXA5KzR1PsUKA1eMY4un1HcJM7Pa4Ic61i4U-r4_LOxqmsSmQh4iEURoDd1Wg2I77nBIixFdsCeOUcMnorxUfROoNSTAAAxBgqEnMiL40RdPjpWC7EddWeccJfjEYKQWiYq6_OQ_XTk2y8pXMikvXVSW8oEcdmaFu9t-zGW6BZ7rXuefZkL8Xqg29M9kWfTrm3QxIpOIkBFf8fjs"/>
+</div>
+<div class="rounded-xl overflow-hidden border border-outline-variant h-36 bg-surface-container">
+<img class="w-full h-full object-cover" data-alt="Detailed technical fashion sketch of a bespoke three-piece tailored suit showing precise lapel lines, double venting, and structured shoulders." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCb_dPxpKIivrSWFJxmFErmIaEh9CvyraGU23emz5R0fcrPwaBEKsBeae3suFHifzGMv56CVXZvdwTLY-IRNyc0M54t4Enx3U96EMqN1XuoTfAbiK38DiRF5C8z91LQ5Ft-wyB1NXbIVO5gimWQefOm-CsGgaFpbb4q0xOPPughA3CsRABk7wPHeqwtC1d2mna2zwNqmB_Rm44CnbmzvgZK4b4ZRdpzb6Ta9U5lByWV"/>
+</div>
+</div>
+</div>
+<!-- Atelier Notes -->
+<div>
+<h4 class="text-label-md font-semibold text-on-surface mb-space-sm">Atelier &amp; Tailor Notes</h4>
+<div class="bg-surface-container-lowest p-space-md rounded-xl border border-outline-variant text-body-md text-on-surface space-y-2">
+<p>• Client requested a slightly slimmer lapel width (2.75 inches) with peaked styling.</p>
+<p>• Extra half-inch ease allowed in the shoulder blades for upper body mobility.</p>
+<p>• Mother-of-pearl buttons selected to match the charcoal-navy sheen.</p>
+</div>
+</div>
+</div>
+<!-- Drawer Footer -->
+<div class="flex items-center justify-between px-gutter py-space-md border-t border-outline-variant bg-surface-container-low">
+<button class="px-4 py-2 border border-outline-variant rounded-lg text-label-md text-on-surface hover:bg-surface-variant" onclick="closeDrawer()">Close</button>
+<div class="flex gap-space-sm">
+<button class="px-4 py-2 bg-surface-container text-on-surface rounded-lg text-label-md font-semibold hover:bg-surface-variant">Print Receipt</button>
+<button class="px-4 py-2 bg-primary text-on-primary rounded-lg text-label-md font-semibold hover:opacity-90">Update Status</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Drawer Control Script -->
+<script>
+    function openDrawer() {
+      const drawer = document.getElementById('orderDrawer');
+      const content = document.getElementById('drawerContent');
+      drawer.classList.remove('opacity-0', 'pointer-events-none');
+      content.classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById('orderDrawer');
+      const content = document.getElementById('drawerContent');
+      drawer.classList.add('opacity-0', 'pointer-events-none');
+      content.classList.add('translate-x-full');
+    }
+  </script>
+</body></html>

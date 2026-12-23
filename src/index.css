@@ -1,0 +1,146 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-primary: var(--se-primary);
+  --color-primary-container: var(--se-primary-container);
+  --color-on-primary: var(--se-on-primary);
+  --color-on-primary-container: var(--se-on-primary-container);
+  --color-primary-fixed: var(--se-primary-fixed);
+  --color-on-primary-fixed: var(--se-on-primary-fixed);
+
+  --color-secondary: var(--se-secondary);
+  --color-secondary-container: var(--se-secondary-container);
+  --color-on-secondary: var(--se-on-secondary);
+  --color-on-secondary-container: var(--se-on-secondary-container);
+
+  --color-tertiary: var(--se-tertiary);
+  --color-tertiary-container: var(--se-tertiary-container);
+  --color-on-tertiary-container: var(--se-on-tertiary-container);
+  --color-tertiary-fixed: var(--se-tertiary-fixed);
+  --color-tertiary-fixed-dim: var(--se-tertiary-fixed-dim);
+  --color-on-tertiary-fixed: var(--se-on-tertiary-fixed);
+
+  --color-error: var(--se-error);
+  --color-error-container: var(--se-error-container);
+  --color-on-error: var(--se-on-error);
+  --color-on-error-container: var(--se-on-error-container);
+
+  --color-background: var(--se-background);
+  --color-on-background: var(--se-on-background);
+  --color-surface: var(--se-surface);
+  --color-on-surface: var(--se-on-surface);
+  --color-on-surface-variant: var(--se-on-surface-variant);
+  --color-surface-container-lowest: var(--se-surface-container-lowest);
+  --color-surface-container-low: var(--se-surface-container-low);
+  --color-surface-container: var(--se-surface-container);
+  --color-surface-container-high: var(--se-surface-container-high);
+  --color-surface-container-highest: var(--se-surface-container-highest);
+  --color-surface-variant: var(--se-surface-variant);
+  --color-outline: var(--se-outline);
+  --color-outline-variant: var(--se-outline-variant);
+}
+
+:root {
+  --se-primary: #091426;
+  --se-primary-container: #1e293b;
+  --se-on-primary: #ffffff;
+  --se-on-primary-container: #8590a6;
+  --se-primary-fixed: #d8e3fb;
+  --se-on-primary-fixed: #111c2d;
+
+  --se-secondary: #515f74;
+  --se-secondary-container: #d5e3fd;
+  --se-on-secondary: #ffffff;
+  --se-on-secondary-container: #3a485c;
+
+  --se-tertiary: #00190e;
+  --se-tertiary-container: #00301f;
+  --se-on-tertiary-container: #1a8f63;
+  --se-tertiary-fixed: #85f8c4;
+  --se-tertiary-fixed-dim: #68dba9;
+  --se-on-tertiary-fixed: #002114;
+
+  --se-error: #ba1a1a;
+  --se-error-container: #ffdad6;
+  --se-on-error: #ffffff;
+  --se-on-error-container: #93000a;
+
+  --se-background: #f7f9fb;
+  --se-on-background: #191c1e;
+  --se-surface: #f7f9fb;
+  --se-on-surface: #191c1e;
+  --se-on-surface-variant: #45474c;
+  --se-surface-container-lowest: #ffffff;
+  --se-surface-container-low: #f2f4f6;
+  --se-surface-container: #eceef0;
+  --se-surface-container-high: #e6e8ea;
+  --se-surface-container-highest: #e0e3e5;
+  --se-surface-variant: #e0e3e5;
+  --se-outline: #75777d;
+  --se-outline-variant: #c5c6cd;
+}
+
+.dark {
+  --se-primary: #d8e3fb;
+  --se-primary-container: #1e293b;
+  --se-on-primary: #091426;
+  --se-on-primary-container: #d8e3fb;
+  --se-primary-fixed: #1e293b;
+  --se-on-primary-fixed: #d8e3fb;
+
+  --se-secondary: #94a3b8;
+  --se-secondary-container: #1e293b;
+  --se-on-secondary: #0f172a;
+  --se-on-secondary-container: #d5e3fd;
+
+  --se-tertiary: #68dba9;
+  --se-tertiary-container: #064e3b;
+  --se-on-tertiary-container: #68dba9;
+  --se-tertiary-fixed: #064e3b;
+  --se-tertiary-fixed-dim: #10b981;
+  --se-on-tertiary-fixed: #a7f3d0;
+
+  --se-error: #f87171;
+  --se-error-container: #450a0a;
+  --se-on-error: #ffffff;
+  --se-on-error-container: #fecaca;
+
+  --se-background: #0f131a;
+  --se-on-background: #eff1f3;
+  --se-surface: #0f131a;
+  --se-on-surface: #eff1f3;
+  --se-on-surface-variant: #9aa1ac;
+  --se-surface-container-lowest: #161b24;
+  --se-surface-container-low: #1b212c;
+  --se-surface-container: #222936;
+  --se-surface-container-high: #28303f;
+  --se-surface-container-highest: #313a4c;
+  --se-surface-variant: #28303f;
+  --se-outline: #64748b;
+  --se-outline-variant: #2c3545;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--se-background);
+    color: var(--se-on-background);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}

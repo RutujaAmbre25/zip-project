@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>StitchEase Workboard &amp; Task Allocation</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-container": "#1e293b",
+            "on-tertiary-container": "#24a375",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#68dba9",
+            "surface-tint": "#545f73",
+            "on-primary-container": "#8590a6",
+            "on-primary": "#ffffff",
+            "on-background": "#191c1e",
+            "secondary-fixed": "#d5e3fd",
+            "surface-container-highest": "#e0e3e5",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#00301f",
+            "on-secondary-container": "#57657b",
+            "on-surface": "#191c1e",
+            "secondary-fixed-dim": "#b9c7e0",
+            "error": "#ba1a1a",
+            "primary-fixed": "#d8e3fb",
+            "on-secondary": "#ffffff",
+            "tertiary": "#00190e",
+            "primary-fixed-dim": "#bcc7de",
+            "surface-container-low": "#f2f4f6",
+            "surface-dim": "#d8dadc",
+            "surface-container-high": "#e6e8ea",
+            "inverse-surface": "#2d3133",
+            "tertiary-fixed": "#85f8c4",
+            "surface": "#f7f9fb",
+            "outline": "#75777d",
+            "inverse-primary": "#bcc7de",
+            "on-tertiary-fixed": "#002114",
+            "error-container": "#ffdad6",
+            "primary": "#091426",
+            "on-surface-variant": "#45474c",
+            "on-secondary-fixed-variant": "#3a485c",
+            "surface-container": "#eceef0",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#005137",
+            "secondary": "#515f74",
+            "surface-bright": "#f7f9fb",
+            "inverse-on-surface": "#eff1f3",
+            "outline-variant": "#c5c6cd",
+            "surface-variant": "#e0e3e5",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#111c2d",
+            "background": "#f7f9fb",
+            "on-secondary-fixed": "#0d1c2f",
+            "secondary-container": "#d5e3fd",
+            "on-primary-fixed-variant": "#3c475a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "2.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-xl": ["Inter"],
+            "headline-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen flex">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col justify-between w-64 p-space-md bg-surface-container-low border-r border-outline-variant h-screen sticky top-0 z-20">
+<div class="flex flex-col gap-space-lg">
+<div class="flex items-center gap-space-sm px-space-xs py-space-sm">
+<div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary font-headline-md">S</div>
+<div>
+<h1 class="text-headline-sm font-semibold text-on-surface">StitchEase</h1>
+<p class="text-body-sm text-on-surface-variant">Boutique Atelier</p>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+          Dashboard
+        </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">group</span>
+          Customers
+        </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">shopping_bag</span>
+          Orders
+        </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md bg-secondary-container text-on-secondary-container font-bold rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">view_kanban</span>
+          Workboard
+        </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+          Inventory
+        </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">payments</span>
+          Payments
+        </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">local_shipping</span>
+          Deliveries
+        </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+          Reports
+        </a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">settings</span>
+          Settings
+        </a>
+</nav>
+</div>
+<div class="flex items-center gap-space-sm p-space-sm bg-surface-container rounded-xl">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="A professional studio headshot of a master tailor wearing modern professional attire, smiling confidently inside a high-end custom boutique workspace filled with fine fabrics and tailoring tools." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBkWl1w3gf-6UimfDueEgaWFdQwI0TaTBE3LBgrrhQslqzOhwOFvOO4982lu0jNlP6t9sNQ0_gLsxpKO5eOrRoBZX5SVpJ8ZtbhXNzTKNyE9RhDGiMF7S_nkLeZfwcQbOrzU5dzMGm-IcVjNs1oHgqNYDKqNtVc7kgzDLqZDzFldd33eoAqTFO1hdexYnFRaV0ivgwhIjXHOZcWFmNg-cz8tk3FuM2NcBa4gdnpFKBf"/>
+<div class="overflow-hidden">
+<p class="text-label-md font-semibold text-on-surface truncate">Elena Rostova</p>
+<p class="text-body-sm text-on-surface-variant truncate">Master Tailor</p>
+</div>
+</div>
+</aside>
+<!-- Main Canvas Wrapper -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md bg-surface border-b border-outline-variant sticky top-0 z-10">
+<div class="flex items-center gap-space-md">
+<button class="md:hidden text-on-surface p-space-xs">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<span class="text-headline-md font-headline-md font-semibold text-on-surface">StitchEase</span>
+</div>
+<div class="flex items-center gap-space-md">
+<div class="relative hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant">search</span>
+<input class="pl-10 pr-space-md py-2 bg-surface-container-low border border-outline-variant rounded-lg text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary w-64" placeholder="Search orders, clients, workers..." type="text"/>
+</div>
+<button class="p-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-variant rounded-lg transition-all duration-200 relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full"></span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-gutter flex flex-col gap-space-lg overflow-y-auto">
+<!-- Header with title and view toggles -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div>
+<h2 class="text-headline-lg font-headline-lg text-on-surface">Production Workboard</h2>
+<p class="text-body-md text-on-surface-variant">Manage garment tailoring stages, employee workload, and task allocations.</p>
+</div>
+<div class="flex items-center gap-space-sm bg-surface-container p-1 rounded-xl">
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg bg-surface text-on-surface text-label-md font-semibold shadow-sm transition-all duration-200" id="kanban-toggle">
+<span class="material-symbols-outlined text-[18px]">view_kanban</span>
+            Kanban Board
+          </button>
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded-lg text-on-surface-variant text-label-md font-medium hover:text-on-surface transition-all duration-200" id="workload-toggle">
+<span class="material-symbols-outlined text-[18px]">group</span>
+            Employee Workload
+          </button>
+</div>
+</div>
+<!-- Employee Workload Summary Top Bar -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-space-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h3 class="text-headline-sm font-headline-sm text-on-surface flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary">badge</span>
+            Active Workload Overview
+          </h3>
+<span class="text-body-sm text-on-surface-variant">17 Total Active Tasks Assigned</span>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-space-md">
+<!-- Worker 1 -->
+<div class="bg-surface p-space-sm rounded-lg border border-outline-variant flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="Portrait of an experienced Asian female seamstress with a focused expression, wearing a neat apron inside a tailor studio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDU7w3T4wA4rRaQLhbYNLDcWBVmTdOs6jmrt1HpjXRa5lzT1qXO7l94kOOPDtkJ-UWqGi3_i_JFxEE5W2jgYS-AOosuvhYwjDV1dFltJdzT6SFhL81Dx8LcckHM8kE2-inapFVwrdv1VxMeByrb8yPjHFA0l8K4UlZscVmb_Hx8XBmvmuq0nbC7JojId8ucNULK2HVRUAMvf9uAs1AFYNKgHa6gxRbiZ8qns-AdsCSu"/>
+<div class="overflow-hidden">
+<p class="text-label-sm font-semibold text-on-surface truncate">Mei Lin</p>
+<p class="text-body-sm text-on-tertiary-container font-medium">5 active tasks</p>
+</div>
+</div>
+<!-- Worker 2 -->
+<div class="bg-surface p-space-sm rounded-lg border border-outline-variant flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="Portrait of a young male tailor with neatly groomed hair, wearing a dark work shirt, focused on fitting tasks." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAs96tZ8Tc8eHNAouCPF-p-qrcIEIzdFhVkqW1sDdkJzXMNrRdoMFXnImsstweS0D2LhByUOr2e3DuZkwhHicYDJ-VUD9ZjTr3IEfLWaqf5yOjIX2gtkyjJTW--l8NMIx8J-FrrYP3JJ1ZnboINJ8Q-LMX1wl__F2oM-H8SvcR6sBbHxcd3XaFnLxyHnDDfjW0zmGckX8OK6sbjsx6_Vb_Jp2GJd-AtbpJNtnCNDV8z"/>
+<div class="overflow-hidden">
+<p class="text-label-sm font-semibold text-on-surface truncate">Marcus Vance</p>
+<p class="text-body-sm text-on-surface-variant font-medium">4 active tasks</p>
+</div>
+</div>
+<!-- Worker 3 -->
+<div class="bg-surface p-space-sm rounded-lg border border-outline-variant flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="Portrait of a seasoned middle-aged artisan craftswoman wearing glasses in a brightly lit sewing workshop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbtRnoVI9j67eNEMjzb5raaG5abNCiKDsffIqbJwhY4WFuuJB-sJN2UYeRTW4iqOXt4yMEiW2DlkuUTX1Qua68w-LaQbjuFP6FY9B5ObT1R57eA7XJcjmj13KkPH0A59ToJxiF1gAVo4nZvpKifx9UjsAunA344QLkM0Amnt-bDAuPSiOfphvRNojmd9B2qVphPtFaU4xXsx14j5XhkDqb8nMchumjr3mEtHuIQm4V"/>
+<div class="overflow-hidden">
+<p class="text-label-sm font-semibold text-on-surface truncate">Sarah Jenkins</p>
+<p class="text-body-sm text-on-tertiary-container font-medium">3 active tasks</p>
+</div>
+</div>
+<!-- Worker 4 -->
+<div class="bg-surface p-space-sm rounded-lg border border-outline-variant flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="Portrait of a professional male cutter holding tailoring shears, standing by a cutting table with woolen fabric rolls." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBFTCc_AYpOQt8HCMHFtqpcAiWsKnM4LH1Ct-DIORd3GRZyrlDuZUDLxW-WxIEPPgdDzb3a6HSSIJkY9YilYZ9LGK9wPkyXrobe2CMUopx8nNzRr1PSwHFVdEjCcCdsrhKWBv6IjSs2fAJ-nbx9_KmZvCFdj4U-Rp27AlkoGEvYo0J3OW3rwpKj2ZWACQmtPFu1CMkl7vOT041Qexl6LpMSRS0tlJFvLs_ZAqUexrBQ"/>
+<div class="overflow-hidden">
+<p class="text-label-sm font-semibold text-on-surface truncate">David Kim</p>
+<p class="text-body-sm text-on-surface-variant font-medium">2 active tasks</p>
+</div>
+</div>
+<!-- Worker 5 -->
+<div class="bg-surface p-space-sm rounded-lg border border-outline-variant flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="Portrait of a creative young female assistant tailor smiling cheerfully in a well-organized modern atelier." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTDWJVcdCTrYt6Uyl2eeq7FPv_g9HnyMSLDZ8hECU1EVN8avB2ab-Q9i3H6HCsMPTQW2-1NuSjZpaOkxnErQ7Vs4x9HRYPkWjUc_kb9NzezrfbTEnz0p99UpDBI-d1aiAPFodXb_2pZPO0PeINq6GLcUjrQld9ft3K1Os4meI8t34fSJcQI32EjA7X3n7GIkqbMwi0cU5NaAc28JqKfwhFiYaMbrwP9NDaTYq_abtu"/>
+<div class="overflow-hidden">
+<p class="text-label-sm font-semibold text-on-surface truncate">Chloe Dupont</p>
+<p class="text-body-sm text-on-surface-variant font-medium">2 active tasks</p>
+</div>
+</div>
+<!-- Worker 6 -->
+<div class="bg-surface p-space-sm rounded-lg border border-outline-variant flex items-center gap-space-sm">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="Portrait of a senior master tailor with silver hair, looking distinguished in a tailored waistcoat." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBBFaieTde0LE6mQx81_aTD7knaThAvLWSIt8ERbQP229p6G-FyfJADPaGtpfshCQLWTY3uwQXDI_E36YmoP_B_CgTWYkJfeXURzHCKm06etStXjgt9ng8s8IflFbe5lWrDNYgVQqPD6MnAYmTsXPn9WEOGxWIJWVf-pjlL8MCqPyJNtz7vQN-p_MKMAu_2ntz7B6uuCaRdFy-g3uNLjGnfuONmVBTaxEUsXkaERqW"/>
+<div class="overflow-hidden">
+<p class="text-label-sm font-semibold text-on-surface truncate">Arthur Pendelton</p>
+<p class="text-body-sm text-on-surface-variant font-medium">1 active task</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Kanban Board View Container -->
+<div class="grid grid-cols-1 md:grid-cols-5 gap-space-md items-start overflow-x-auto pb-space-lg" id="kanban-view">
+<!-- Column 1: Cutting (4 tasks) -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-md min-w-[280px]">
+<div class="flex items-center justify-between pb-space-xs border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<h4 class="text-label-md font-semibold text-on-surface">Cutting</h4>
+</div>
+<span class="bg-surface-container-high text-on-surface px-space-xs py-0.5 rounded text-body-sm font-medium">4</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Task Card 1 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-sm hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9482</span>
+<span class="bg-secondary-container text-on-secondary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Due Tomorrow</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Three-Piece Tuxedo</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Jonathan Sterling</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of David Kim, professional cutter, focused expression." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEI89k0XH-C-6h2uM5XD7r2qVQwW5-a2kjG5n55rscJ3HMtkbktLPVOM6TXdG9SwU3frkdXxLQSQx_McozumFQAPfDYMMfqGgUjwD18DBVIK8XBs-ayuEaX0_m2VyKEcYgpHbSaHE0SgjXj2HfNe-CxYIMLFsXlpVvu5cGNdOYflbt25TBgbWSzgAZ4K6YPMQEG6JSHNjKmKr3Y2i78DCjx-_jd_r87g5It9s56zJZ"/>
+<span class="text-body-sm text-on-surface-variant">David K.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task Card 2 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9485</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 3 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Silk Evening Gown</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Beatrice Thorne</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of David Kim, professional cutter." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCWyv5SCo6zyAvD-m4MGme6L5RaDeFZC-RX2rzNaqsY17BULC3Ra8ZB2V5-wTJsmjwABTBzsv9dGGBPRmQfIuisnU5XEShBX9dIV5F3vvDWpeojbmzj9BBbJTOJOHDRXvO-jcYVhxAyTNkZA2Guoc5gQ5qVGj7r2SeezQAPhMSM_6KYwi7fQ1lU3OxdAlyuwtpvE0lpAUPyEyKKYvGcXdnLXt7gPlKI0VAX5HlypDqi"/>
+<span class="text-body-sm text-on-surface-variant">David K.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task Card 3 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9490</span>
+<span class="bg-error-container text-on-error-container text-body-sm px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">warning</span> Blocker
+                </span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Cashmere Overcoat</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Lord Alistair</p>
+</div>
+<div class="bg-error-container/40 p-space-xs rounded text-body-sm text-on-error-container font-medium flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[14px]">error</span> Fabric shortage: 2m missing
+              </div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Arthur Pendelton, senior master tailor." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0s7K_NPpCQyWB-Px72FjUXsL3jcOB_eYSnJAs9JqUlH92ASq_ZADZrW3k45xgkQ9pmdietZoR3vE_hyJBMGuOzdMS0rpvMR5dTE-sl7evRzQdERNAxRGnDhcxxUtG_U6HZxwPREvcUaOfGQQFGirnRnirPODWA2X5pbPswNnRfpmWa1LUk4UOo7vfmwc9Ftg0IiYOVBmk13zxsJxEXfZF3gPekhH-MY9Gj4cf3h34"/>
+<span class="text-body-sm text-on-surface-variant">Arthur P.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task Card 4 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9493</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 5 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Linen Summer Suit</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Julian Castillo</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of David Kim." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD1P3gr0CYWUNxY1EoAj-qiGQmzFegRtL4F-7Hf-0VJnkJx7EmOyuvF-uDm5IhDSR3u6KmXQalu2BZMcswznMsRBsgzshzwtUSZzeIBjJ8BL6aYaTr5bDjDRppRe9eoaVSN3V-jKKxvF4fTOxRDeCwzQwIsKNr11DMPho7Y-s1MYU0LZabLaafmiyfvI46YyAuWOuTBJN4pMTcN2mBXLhfNGC4Ssx5damr3rD6M1bGT"/>
+<span class="text-body-sm text-on-surface-variant">David K.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant rounded-lg text-label-md font-medium flex items-center justify-center gap-space-xs transition-all duration-200">
+<span class="material-symbols-outlined text-[18px]">add</span> Add Task
+          </button>
+</div>
+<!-- Column 2: Stitching (8 tasks) -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-md min-w-[280px]">
+<div class="flex items-center justify-between pb-space-xs border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-on-tertiary-container"></span>
+<h4 class="text-label-md font-semibold text-on-surface">Stitching</h4>
+</div>
+<span class="bg-surface-container-high text-on-surface px-space-xs py-0.5 rounded text-body-sm font-medium">8</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Task 1 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9475</span>
+<span class="bg-error-container text-on-error-container text-body-sm px-2 py-0.5 rounded-full font-medium">Today</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Bespoke Bridal Gown</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Sophia Montgomery</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Mei Lin, professional seamstress." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9PLaIn5WpYEc317G-OxTzWAaXlf9aPgKJ7bDmi0iA7QCxHzhIslKPAC337M1IU9Ylm3WJMP-GbByJrf9XCwI6cTjP3lwqAT-0EZZ_6AEgyfDrFK350h0E-KWJ9cC7FtxmS4D9MN6vKKdxtWsSIGbCL47A71gLCMSRakGgOZ_DUMI_nnod18iUjK8wJaSF55HR5qqggAq9rLy9IL_Y9Z4VEM3503jGDsOsTKb0VrS6"/>
+<span class="text-body-sm text-on-surface-variant">Mei Lin</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 2 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9478</span>
+<span class="bg-secondary-container text-on-secondary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Tomorrow</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Velvet Dinner Jacket</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Richard Sterling</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Marcus Vance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBuFR67U7SxGF-YAK-IWyof5VKsVP118N0HVLvv_qtpbsv9wI7wfqciS_ZPF2HMqGoDRJo1HKX9lJvfSGMz9eAMgkuMqvJqXg8R57VT4GiN84dQfyk78eQRdPedOmndOTH14F6emwyZ9kPeiv0c-zUZL-1D7_apx6fJ7kFspiQoFGBzFG3Qe8HkoBJWeojq9vDqn4spoN3QWIpIv8QX20TrVqAEijD5sEGk_Mm_56PP"/>
+<span class="text-body-sm text-on-surface-variant">Marcus V.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 3 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9480</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 2 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Woolen Business Suit</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Dr. Harrison Wells</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Sarah Jenkins." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDgxzBJ0d7-zjhMMPuY2SavwrqfuFcmF5PXw5dvW_jtyYzg8_2FiRR0YGplFT14A7bkqleN7-277J_Cl_p1cHPtRqcsgpy4NHNYDa1qn6V6aLMe9t8WoP2RtG45ktIVf1FkiHBckb0EAho-rH4cUEbE0QRp0P9295yh7bY5Z1x9LXOQfWDPUlUIYAM_YVRfh8l_kMA-PZxygyhisWHjc4wOZsfZXypumlzfbQ63lQdB"/>
+<span class="text-body-sm text-on-surface-variant">Sarah J.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 4 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9481</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 3 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Pleated Midi Skirt</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Clara Oswald</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Mei Lin." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpnugxH2RGUB-swkkeTZ3WBYCV5fJ4FUwEtog2ls8qXXz6VBp6i0clhXlBTwMmCrUl9Q_ks-tHIppVeFFN5wCuqM4ArtqSieV8xRavFrkXUNSuSTS6DSoZrXqU37QfdH7Yhsfht_E_Gph2bATJsiGjPuTqjDDGv5GvZS94TOpnNwX1b7TK2bVQKh7Z4GH32wqtCVJy9PGCmVeppMi2wcfr-Zu0dIyIN8sjDu0LMeZ-"/>
+<span class="text-body-sm text-on-surface-variant">Mei Lin</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 5 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9483</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 4 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Silk Blouse</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Victoria Chase</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Chloe Dupont." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmAft_99YIPoabSBG0-6zUT2JicbTB0kTLP--AAV08ZAVTtcN4O_Ot-FIphYHIeJcw09oU9y5FEtom7yDmy54OkuodFMV4EfNbBDq-BpnE0bmhNhQ2IY4wAWUuG5m0HvY_-9ljWMLxK-oDSsXey79hO2cyb8Xc73QwSJVa-KcutCqjVAvqRSSmxVHl6wVNEHG421itN3Jgjyj9t8kJ0Z__ftNXI27nQSRuxtfV1kR5"/>
+<span class="text-body-sm text-on-surface-variant">Chloe D.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 6 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9484</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 4 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Tailored Trousers</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Marcus Brody</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Marcus Vance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBEH0cjaRPZ3gYuHfxheb8jK7myZXmC7cOzoiwI1yeC3ovo0OjtaGTMSTHbMP6-Q2NnbBxK2dNuwt5ly-i8edjN5dmoC3NOAL2sFSbe0QSL-2Hjy6p-rCGq-4-jaCuYtwKoZV0RtRxLbgsmUTdiZOR5rZDY8Vdyr8mD6YjpHWDFAB-52VrPRWD7mbFsDK6FIhpDl6R7gl9hxoCIcdFfkBA2k33qO88HKf0MDpL8tnrw"/>
+<span class="text-body-sm text-on-surface-variant">Marcus V.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 7 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9486</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 5 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Evening Cocktail Dress</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Penelope Cruz</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Mei Lin." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhhhiJRq6RjXvuQf1ohQabVXxVBf_nPOM8sD02Np0lmU354TB7S4F_N4xWWgivu4nvnM7_VYYglgnvj-oTN88uKZ_4Niilq6LQMv-KLOpQeCC8h3jnmkyfBsV4b8HDub9Twm8LJ3I_-K-rLs7JAH22E27s1zyT9MbbKuS_A0rQ9D709GZPd_6SeNSWtlbwNoRCYD9xnf7rW3URQeFc8_9CXOFOs9RxIlmYu9rzmuYn"/>
+<span class="text-body-sm text-on-surface-variant">Mei Lin</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 8 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9487</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 5 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Formal Vest</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Charles Montgomery</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Sarah Jenkins." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAxx0nZTP9o0z99VPFayEwc0hOltICayR3UwgCEohyyZ2C4RKaEpEjaQ7bgM85wrKFFIpobQwIk2ofMxxQQUzGQHAlZtAQ1_LUJu5j_kTlSEI10L8DFAd3lqosl2LZ_PGa8GdY3MOKMC7RV6jCUw2e4CFPAfhFXabbx18STS16EcnXzOFn3QCe0N69lvaIEJMUCcpp76tugd-eDwvdRWqvxpb2YxsMWbXtr_F8e3mKl"/>
+<span class="text-body-sm text-on-surface-variant">Sarah J.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant rounded-lg text-label-md font-medium flex items-center justify-center gap-space-xs transition-all duration-200">
+<span class="material-symbols-outlined text-[18px]">add</span> Add Task
+          </button>
+</div>
+<!-- Column 3: Fitting & Alteration (3 tasks) -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-md min-w-[280px]">
+<div class="flex items-center justify-between pb-space-xs border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-fixed-dim"></span>
+<h4 class="text-label-md font-semibold text-on-surface">Fitting &amp; Alteration</h4>
+</div>
+<span class="bg-surface-container-high text-on-surface px-space-xs py-0.5 rounded text-body-sm font-medium">3</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Task 1 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9470</span>
+<span class="bg-error-container text-on-error-container text-body-sm px-2 py-0.5 rounded-full font-medium">Today</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Wool Blazer</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Julian Baker</p>
+</div>
+<div class="bg-error-container/40 p-space-xs rounded text-body-sm text-on-error-container font-medium flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[14px]">error</span> Client requested sleeve adjustment
+              </div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Marcus Vance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDHq0Dg7noTX2aZNGOsLBjHHBtPIZjhAlEDjhtMhrTJTDCmLc3kAE5-WKxJHw2duvdu0rOMTf-BUeMSvDUCp7oH_F6fB7bZBTxhng5tJ9yjbLDVvQ7o2kTVKgYfnCZCAbZRzYqtPym7xhx2bz0jem6Aq4GrRxS0NQPw4IJdDPbczXuB-wgMzVdsNZCVGDFhVhtZ7LRqhzTJUwI86bTbFfnGJuGWQi5Pay7Z_KZQ-LS0"/>
+<span class="text-body-sm text-on-surface-variant">Marcus V.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 2 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9472</span>
+<span class="bg-secondary-container text-on-secondary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Tomorrow</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Chiffon Maxi Dress</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Eva Green</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Chloe Dupont." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtOwSaZotickRoDy8k0rxKnJRZe5dUKscwwQzTkLF8wtBUOk428yuPjCauEqNHu2cmIDqY1e_VbE_sEns_QqTkKP_zT6oO8mFpO2pzheQTyiXxCu98VxWLaiT9hbgAW-B3e0cPSxrfwNLRj1_v3CmEtTPJ_xQSy0MtJKSAHSPL-NdX7gUI559hHLkQz1h2jdrOJal56qgFoi1QAssZLTJuCF4_vYd-YTWz6w-YpSVs"/>
+<span class="text-body-sm text-on-surface-variant">Chloe D.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 3 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9474</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">In 2 Days</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Pinstripe Suit</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Oliver Queen</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Sarah Jenkins." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDSr8crh0EzNBv8eWNRYnttS2T34xjLSv_yoHX5t-uMtdfR2ip5ucXMm4KNPlRSDlIb1ZEhN-Cgyt7ozL-KNCFEPVPcETSSXNoA3qCGrTivi4j_Ep7W2GRDwvCcVvlawHRKb0RMgL3YK202QHcQiV7rwFo6sf5BDtdmfCozZCAFpRudB0hYyrWBU0SAJNAL9ewIMYHjZNe1UjfIoeA14OpUjJL-yN1JmWgwopzWmE1s"/>
+<span class="text-body-sm text-on-surface-variant">Sarah J.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant rounded-lg text-label-md font-medium flex items-center justify-center gap-space-xs transition-all duration-200">
+<span class="material-symbols-outlined text-[18px]">add</span> Add Task
+          </button>
+</div>
+<!-- Column 4: Quality Check (2 tasks) -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-md min-w-[280px]">
+<div class="flex items-center justify-between pb-space-xs border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+<h4 class="text-label-md font-semibold text-on-surface">Quality Check</h4>
+</div>
+<span class="bg-surface-container-high text-on-surface px-space-xs py-0.5 rounded text-body-sm font-medium">2</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Task 1 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9465</span>
+<span class="bg-secondary-container text-on-secondary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Today</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Silk Cocktail Dress</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Natalie Portman</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Mei Lin." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAQcPYnSgEsp3hB4be1IWOgS4kuZ2dsIlAppopn5QdQBh_c7f5h0WdTH7yj-fpohq9vVDC6DepUTtI8jNxPoL2XoRkRR9-etS972CL7n1OuVjT3XSby4zE5Q3341SNh5seve2JkxdXT8UC3LVkpapoeLtiwV-rGuEKkHt1CfmZb4nRU2gnFxIk49wD6tdKxtHF6-Fj4twMdAAVJd4ebUOVd-cDQP0dS88Y9Qsm2x45t"/>
+<span class="text-body-sm text-on-surface-variant">Mei Lin</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 2 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9468</span>
+<span class="bg-surface-container text-on-surface-variant text-body-sm px-2 py-0.5 rounded-full font-medium">Tomorrow</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Tweed Jacket</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Winston Smith</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Marcus Vance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCAod846t6xwE8JtkP5370J5fKIEmAhGqVTwxSlwaOCoB0tPzdXcAPq_iT9XErCfbC6HS_DKO6ccGvx51gN_saOS9I86Y58IxoriEboEjE03yshD4xh7AIFzTATRTLmZ2zcNoGjpLOdYoTPqo2tKTfsLnjSrO9ihBAmIb9Gpjz0Uy19pSNmQFligwcFkSB3m46EDUAlRATGKVdclGeMXfiR4Npcuxi-QgwKB0154fuT"/>
+<span class="text-body-sm text-on-surface-variant">Marcus V.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant rounded-lg text-label-md font-medium flex items-center justify-center gap-space-xs transition-all duration-200">
+<span class="material-symbols-outlined text-[18px]">add</span> Add Task
+          </button>
+</div>
+<!-- Column 5: Ready for Handover (5 tasks) -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-md min-w-[280px]">
+<div class="flex items-center justify-between pb-space-xs border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-on-tertiary-container"></span>
+<h4 class="text-label-md font-semibold text-on-surface">Ready for Handover</h4>
+</div>
+<span class="bg-surface-container-high text-on-surface px-space-xs py-0.5 rounded text-body-sm font-medium">5</span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Task 1 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9450</span>
+<span class="bg-on-tertiary-container/10 text-on-tertiary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Ready</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Bespoke Wedding Suit</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Arthur Pendelton</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Mei Lin." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAwU0sftkKEb3vDc1MsVm4J2P8AVLbQKeBxkv8SaeXIPokmX7ccdylPbrx7l3NTQgsS8RCpXdcFT-Safa9M_9cWnY0ytCOhLUGCV1fGGW1OD8dYES8O751nj0OAvylyW75Lfk4LPNxgj5b8KDdX8U165egEWJwcBUb_K3Mmuuju9wI-wTUUoRUA34B2GKPqjaKHi9RN5mYvDsPEOvbEyqD9Ksq5BWYtkzHevobLUZYX"/>
+<span class="text-body-sm text-on-surface-variant">Mei Lin</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 2 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9452</span>
+<span class="bg-on-tertiary-container/10 text-on-tertiary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Ready</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Formal Evening Gown</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Grace Kelly</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Sarah Jenkins." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAO0E861_t1qKtzPHu8jKA1XJrnHfthJjAZGbjGBA6CN0C_4EMaMtHyfpm4LVcPRPvwxrv7U-0z3fb-dhtv1n72HjEmhK5tL3LY8sEYB0sW8xs9lHdo4JaEGaMZ19eGDHAJ0bF8bI1JYhyMviCv5KuSee14VOcP2sG26zWXslpXMqo1gJ868QSu2QBxTGYeYqgnPKU5qKD9LCCqzwUiSRe9kxTrsKNJmvkHhHUjHRfA"/>
+<span class="text-body-sm text-on-surface-variant">Sarah J.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 3 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9455</span>
+<span class="bg-on-tertiary-container/10 text-on-tertiary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Ready</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Business Casual Blazer</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Bruce Wayne</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Marcus Vance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA7kxWKHny6WYMgBIauZBp1jb3hOGBArvjEh7A71vZt5qLb8PVdyigiYpTZ5ETXo8sr9IjzV9VbAsYY-Y3A0NILNODh8c1XcaPR8HhbYSULW7VLnJrPq7kaKQ8ci0g1ps7GBarb12yuU_LwEcTlj7iksnxuIJgQq33Rgb1pzB11W3vc3_OWi8eA8p-aFmiiGzQ_1QVyIpbj5ktEpMgTl2PxEspYqXnCO8QazApFlYWD"/>
+<span class="text-body-sm text-on-surface-variant">Marcus V.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 4 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9458</span>
+<span class="bg-on-tertiary-container/10 text-on-tertiary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Ready</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Silk Satin Scarf &amp; Stole</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Audrey Hepburn</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of Chloe Dupont." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBg4B5-m2ZEKLcjjFFz9h4DCX-1uaQSdaB1Axkm4m0yCPYJSLnLNjiRPlH1Z58wP9GbkAK5k7fT9PV990WNb5j5TpGr8XdufKuCMiG6nxgV7I8TdQIAHfQwcVTOtsfUX3q_E7yYwtBxnRHE_pR35tSF0PaSiWOupaYDMjRk18Y6ZRmi5GFACgsB0DPv7RXfl-fG5kYb4iyV5svppLfx67CsWUeTjeL7NiQxvAd3Ch4-"/>
+<span class="text-body-sm text-on-surface-variant">Chloe D.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+<!-- Task 5 -->
+<div class="bg-surface p-space-md rounded-xl border border-outline-variant shadow-sm flex flex-col gap-space-md hover:border-primary transition-all duration-200">
+<div class="flex justify-between items-start">
+<span class="text-body-sm font-mono font-semibold text-primary">#SE-9460</span>
+<span class="bg-on-tertiary-container/10 text-on-tertiary-container text-body-sm px-2 py-0.5 rounded-full font-medium">Ready</span>
+</div>
+<div>
+<h5 class="text-label-md font-semibold text-on-surface">Custom Tweed Vest</h5>
+<p class="text-body-sm text-on-surface-variant">Client: Sherlock Holmes</p>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant/50">
+<div class="flex items-center gap-space-xs">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Portrait of David Kim." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD1Lr7LZdzhB1OWY94OpcOGoPyFFzAyRdE08ER0jhd5GjqeKOw1leCMLMYEmqOVSb2CaUUFzS32pF16YqHD3NKoci-V9U0andyMRDTQk13Bu7a9T2-W4IZm2unOz46wu0XwWb9Bp3m6t47TSK9JTk53-keKY62XqlLUF5zNTB5aWACRP7A-YOLVIEwmbb5mrfjb8_D8deD8WESOXfio4DEqaIhgWENY9c6fI3pyfWa4"/>
+<span class="text-body-sm text-on-surface-variant">David K.</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant hover:text-on-surface cursor-pointer">more_vert</span>
+</div>
+</div>
+</div>
+<button class="w-full py-2 bg-surface hover:bg-surface-container text-on-surface border border-outline-variant rounded-lg text-label-md font-medium flex items-center justify-center gap-space-xs transition-all duration-200">
+<span class="material-symbols-outlined text-[18px]">add</span> Add Task
+          </button>
+</div>
+</div>
+<!-- Employee Workload Detailed List View (Hidden by default, toggled via JS) -->
+<div class="hidden flex-col gap-space-md" id="workload-view">
+<div class="bg-surface border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+<div class="p-space-md border-b border-outline-variant flex items-center justify-between bg-surface-container-low">
+<h3 class="text-headline-sm font-headline-sm text-on-surface">Staff Allocation &amp; Performance Matrix</h3>
+<button class="px-space-md py-1.5 bg-primary text-on-primary rounded-lg text-label-md font-semibold flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px]">person_add</span> Assign Task
+            </button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant text-label-sm text-on-surface-variant bg-surface-container-low">
+<th class="p-space-md font-medium">Worker Name</th>
+<th class="p-space-md font-medium">Specialty</th>
+<th class="p-space-md font-medium">Active Tasks</th>
+<th class="p-space-md font-medium">Completed This Week</th>
+<th class="p-space-md font-medium">Workload Status</th>
+<th class="p-space-md font-medium text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant text-body-md text-on-surface">
+<tr class="hover:bg-surface-container-low/50 transition-all">
+<td class="p-space-md flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of Mei Lin, professional seamstress." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJm__lvEcs4X_r2qgC5PQ8HADmiDL6IzmI5n9JsFRHCGj22w9S2Mcp_lQwaSCtpGGGunG_V18ZU5gRXyZyRDnXOGjx_Rpb2ub2JULgpVVyP5OaGqNXYEBDE96ZpY0PMiRvBIjtuqy0D650bMoi-irBzAHI8dZGat7SGZ2N-wV9m35Ses1caAOFejPJoV4YpZwRrB9TXAcPrvSpEa8VQh3iex-vuP3lRHFanTrK8a-V"/>
+<div>
+<p class="font-semibold">Mei Lin</p>
+<p class="text-body-sm text-on-surface-variant">Senior Seamstress</p>
+</div>
+</td>
+<td class="p-space-md">Bridal &amp; Evening Wear</td>
+<td class="p-space-md font-semibold text-on-tertiary-container">5 tasks</td>
+<td class="p-space-md">12 tasks</td>
+<td class="p-space-md"><span class="bg-error-container text-on-error-container text-body-sm px-2.5 py-1 rounded-full font-medium">Heavy Workload</span></td>
+<td class="p-space-md text-right">
+<button class="px-space-sm py-1 bg-surface-container hover:bg-surface-variant rounded text-label-sm font-medium">Manage</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-all">
+<td class="p-space-md flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of Marcus Vance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA_SV_9G_QT-XGKxmNUo0rY4wiqFyo2tdORWK5dJM1ECH6cmZJMWlNDJVQ8FtYDivDuky1kaUn-iTEzW_nOY0ueKBZ6p23e-OSvHYYDG0CHFBAGbdlvAgKrIQX9JdJdaNlMap7TlrfD1tsfznLMysZZaUXYxxVv_t2g4mUzv-WL8XBokOYaGx3XeQdC8xoumq9JFdJX6aLUTCeEg6-ShZR_fJO8S68BcMK5kQ-b2ci6"/>
+<div>
+<p class="font-semibold">Marcus Vance</p>
+<p class="text-body-sm text-on-surface-variant">Tailor &amp; Fitter</p>
+</div>
+</td>
+<td class="p-space-md">Suits &amp; Jackets</td>
+<td class="p-space-md font-semibold">4 tasks</td>
+<td class="p-space-md">9 tasks</td>
+<td class="p-space-md"><span class="bg-secondary-container text-on-secondary-container text-body-sm px-2.5 py-1 rounded-full font-medium">Optimal</span></td>
+<td class="p-space-md text-right">
+<button class="px-space-sm py-1 bg-surface-container hover:bg-surface-variant rounded text-label-sm font-medium">Manage</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-all">
+<td class="p-space-md flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of Sarah Jenkins." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCN9Tan4Nif1ecgPKOAB1KdQQO5OeJaw9Hy3F5ZKQDm83e3RL_iVU9BmST8vuBPRtrEJAYMx72BY5C6_FrtUTyhISnntKGuZlilGEsw1WfuhtzijcRajnFeE3s5C9tbFcFwg7cSQfrtMHKfnyD2haLe48xtvz_B1jecB92i-TB6tWwdqE89BR2z6y43eJ4xRQtBJ9LxWPj8V2r1vUg9MYeuKJpwDEO8LUacbKlAvGLS"/>
+<div>
+<p class="font-semibold">Sarah Jenkins</p>
+<p class="text-body-sm text-on-surface-variant">Master Stitcher</p>
+</div>
+</td>
+<td class="p-space-md">Formalwear &amp; Skirts</td>
+<td class="p-space-md font-semibold">3 tasks</td>
+<td class="p-space-md">14 tasks</td>
+<td class="p-space-md"><span class="bg-secondary-container text-on-secondary-container text-body-sm px-2.5 py-1 rounded-full font-medium">Optimal</span></td>
+<td class="p-space-md text-right">
+<button class="px-space-sm py-1 bg-surface-container hover:bg-surface-variant rounded text-label-sm font-medium">Manage</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-all">
+<td class="p-space-md flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of David Kim." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZvHMO6TqYo4Srqoa1J4xD-Ruehte8x-nbhBTAg6Wf6VkK-B_8wzCYpuDc6j--vZ-tGTTWLIdDuRJiAEyeoxeMKPWKPA6z2uwMTl-tnc17DbNwBrajYwmAQakLXGqsdsQEgC4AFLQjRgeEFcn345rspyFNdg5F0smXA0dF1SYGv0_uAowNgKYDqz_gVTnYC_RW9XOvMLwceZiXLSKHsxMCOyCVKeDcQJgkKHb6skdv"/>
+<div>
+<p class="font-semibold">David Kim</p>
+<p class="text-body-sm text-on-surface-variant">Cutter Specialist</p>
+</div>
+</td>
+<td class="p-space-md">Pattern Cutting &amp; Grading</td>
+<td class="p-space-md font-semibold">2 tasks</td>
+<td class="p-space-md">11 tasks</td>
+<td class="p-space-md"><span class="bg-surface-container text-on-surface-variant text-body-sm px-2.5 py-1 rounded-full font-medium">Available</span></td>
+<td class="p-space-md text-right">
+<button class="px-space-sm py-1 bg-surface-container hover:bg-surface-variant rounded text-label-sm font-medium">Manage</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/50 transition-all">
+<td class="p-space-md flex items-center gap-space-sm">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of Chloe Dupont." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHOUl5iQf64OiFOblplBJC6_C-9Rf5l6svXehR6B8a4189w9hMWAw50jGOw9g8G4gHJNU57eHQwnLW-uodWndkKqkpX2fzpzE1mLMFuvl4KGuZBqAC11VAaR3ZoRP9y5qHTiM2qzvfOngsT7upQsqUhbuu3bZ5nOhw-xN86W-ipf46044OyomeAeexQLVY6-Bq-2oTWs9qEjveo2Vkp9ZMjAqkRw2zPVChYgdUo7wn"/>
+<div>
+<p class="font-semibold">Chloe Dupont</p>
+<p class="text-body-sm text-on-surface-variant">Junior Tailor</p>
+</div>
+</td>
+<td class="p-space-md">Blouses &amp; Light Garments</td>
+<td class="p-space-md font-semibold">2 tasks</td>
+<td class="p-space-md">8 tasks</td>
+<td class="p-space-md"><span class="bg-surface-container text-on-surface-variant text-body-sm px-2.5 py-1 rounded-full font-medium">Available</span></td>
+<td class="p-space-md text-right">
+<button class="px-space-sm py-1 bg-surface-container hover:bg-surface-variant rounded text-label-sm font-medium">Manage</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</main>
+</div>
+<script>
+    const kanbanToggle = document.getElementById('kanban-toggle');
+    const workloadToggle = document.getElementById('workload-toggle');
+    const kanbanView = document.getElementById('kanban-view');
+    const workloadView = document.getElementById('workload-view');
+
+    kanbanToggle.addEventListener('click', () => {
+      kanbanToggle.classList.add('bg-surface', 'text-on-surface', 'shadow-sm', 'font-semibold');
+      kanbanToggle.classList.remove('text-on-surface-variant', 'font-medium');
+      workloadToggle.classList.remove('bg-surface', 'text-on-surface', 'shadow-sm', 'font-semibold');
+      workloadToggle.classList.add('text-on-surface-variant', 'font-medium');
+
+      kanbanView.classList.remove('hidden');
+      kanbanView.classList.add('grid');
+      workloadView.classList.add('hidden');
+      workloadView.classList.remove('flex');
+    });
+
+    workloadToggle.addEventListener('click', () => {
+      workloadToggle.classList.add('bg-surface', 'text-on-surface', 'shadow-sm', 'font-semibold');
+      workloadToggle.classList.remove('text-on-surface-variant', 'font-medium');
+      kanbanToggle.classList.remove('bg-surface', 'text-on-surface', 'shadow-sm', 'font-semibold');
+      kanbanToggle.classList.add('text-on-surface-variant', 'font-medium');
+
+      workloadView.classList.remove('hidden');
+      workloadView.classList.add('flex');
+      kanbanView.classList.add('hidden');
+      kanbanView.classList.remove('grid');
+    });
+  </script>
+</body></html>

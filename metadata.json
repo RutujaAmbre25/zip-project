@@ -1,0 +1,8 @@
+{
+  "name": "StitchEase",
+  "description": "Tailoring & Boutique Atelier Business Management Suite for customers, versioned measurements, bespoke orders, production workboard, inventory, billing, deliveries, and reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

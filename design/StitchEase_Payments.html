@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>StitchEase - Payments & Billing</title>
+<!-- Tailwind CSS Configuration -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#3c475a",
+            "on-error": "#ffffff",
+            "primary": "#091426",
+            "primary-fixed-dim": "#bcc7de",
+            "on-tertiary-container": "#24a375",
+            "inverse-surface": "#2d3133",
+            "surface-dim": "#d8dadc",
+            "background": "#f7f9fb",
+            "on-background": "#191c1e",
+            "secondary-container": "#d5e3fd",
+            "primary-container": "#1e293b",
+            "surface-container-low": "#f2f4f6",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#68dba9",
+            "tertiary-fixed": "#85f8c4",
+            "primary-fixed": "#d8e3fb",
+            "surface-container-highest": "#e0e3e5",
+            "secondary-fixed": "#d5e3fd",
+            "tertiary-container": "#00301f",
+            "secondary": "#515f74",
+            "outline-variant": "#c5c6cd",
+            "on-surface": "#191c1e",
+            "secondary-fixed-dim": "#b9c7e0",
+            "surface-bright": "#f7f9fb",
+            "surface-variant": "#e0e3e5",
+            "on-secondary-fixed-variant": "#3a485c",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#e6e8ea",
+            "on-primary-fixed": "#111c2d",
+            "on-secondary-fixed": "#0d1c2f",
+            "on-tertiary": "#ffffff",
+            "inverse-primary": "#bcc7de",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed": "#002114",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed-variant": "#005137",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#45474c",
+            "error": "#ba1a1a",
+            "surface-container": "#eceef0",
+            "tertiary": "#00190e",
+            "outline": "#75777d",
+            "surface-tint": "#545f73",
+            "surface": "#f7f9fb",
+            "inverse-on-surface": "#eff1f3",
+            "on-primary-container": "#8590a6",
+            "on-secondary-container": "#57657b"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin": "2rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "headline-xl": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "500" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen flex">
+<!-- SideNavBar Component -->
+<aside class="hidden md:flex flex-col justify-between w-64 p-space-md bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant dark:border-outline h-screen sticky top-0 transition-all duration-200">
+<div class="flex flex-col space-y-space-lg">
+<!-- Header -->
+<div class="flex items-center space-x-space-sm px-space-xs py-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-headline-sm" data-alt="Professional profile avatar image showcasing a bespoke tailor silhouette in clean corporate monochrome tones inside the StitchEase application layout.">
+<span class="material-symbols-outlined" data-icon="checkroom">checkroom</span>
+</div>
+<div>
+<h1 class="text-headline-sm font-headline-sm font-semibold text-on-surface dark:text-inverse-on-surface">StitchEase</h1>
+<p class="text-body-sm text-on-surface-variant dark:text-surface-variant">Boutique Atelier</p>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col space-y-1">
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" data-icon="dashboard" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" data-icon="group" href="#">
+<span class="material-symbols-outlined">group</span>
+<span>Customers</span>
+</a>
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" data-icon="shopping_bag" href="#">
+<span class="material-symbols-outlined">shopping_bag</span>
+<span>Orders</span>
+</a>
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" data-icon="view_kanban" href="#">
+<span class="material-symbols-outlined">view_kanban</span>
+<span>Workboard</span>
+</a>
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" data-icon="inventory_2" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span>Inventory</span>
+</a>
+<!-- Active Tab: Payments -->
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md bg-secondary-container dark:bg-secondary text-on-secondary-container dark:text-on-secondary font-bold rounded-lg transition-all duration-200" data-icon="payments" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">payments</span>
+<span>Payments</span>
+</a>
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" data-icon="local_shipping" href="#">
+<span class="material-symbols-outlined">local_shipping</span>
+<span>Deliveries</span>
+</a>
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" data-icon="bar_chart" href="#">
+<span class="material-symbols-outlined">bar_chart</span>
+<span>Reports</span>
+</a>
+<a class="flex items-center space-x-space-md px-space-md py-space-sm text-label-md text-on-surface-variant dark:text-surface-variant rounded-lg hover:bg-surface-variant dark:hover:bg-surface-container hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200" data-icon="settings" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer Profile summary -->
+<div class="pt-space-md border-t border-outline-variant dark:border-outline flex items-center justify-between">
+<div class="flex items-center space-x-space-sm">
+<img class="w-8 h-8 rounded-full object-cover" data-alt="Portrait of master tailor in professional attire inside an immaculate modern tailoring studio with soft natural window illumination and minimalist luxury decor." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCikF9J9tbxNQSn7L7HtVrzulzeKCvJKtPwWp2Jok4SN9jPT5rH30RC9oy6mZFB-qvPq7jnMYj0l46ijuPEx2DAGpdHKx7ZvsJFb_7ZhxlHv4ncAV6uf90v2xIYV3RgiGmQlvnQgG8jAA2YGdnGrZQXK--wRPwG5F4r6ZGeDCEa0-7EKJNpdt15xihMwUc3vjVlZ66Qh-lMu_cQpTlJjaRT6Lpdv3uXS2LgWDbcUb2T"/>
+<div>
+<p class="text-label-md font-medium text-on-surface">Eleanor Vance</p>
+<p class="text-body-sm text-on-surface-variant">Master Tailor</p>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors" data-icon="logout">
+<span class="material-symbols-outlined">logout</span>
+</button>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopAppBar Component -->
+<header class="flex justify-between items-center w-full px-gutter py-space-md bg-surface dark:bg-inverse-surface sticky top-0 z-20">
+<div class="flex items-center space-x-space-md">
+<button class="md:hidden text-on-surface dark:text-inverse-on-surface" data-icon="menu">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<span class="text-headline-md font-headline-md font-semibold text-on-surface dark:text-inverse-on-surface">StitchEase</span>
+</div>
+<div class="flex items-center space-x-space-md">
+<div class="relative hidden sm:block">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3 text-outline">
+<span class="material-symbols-outlined text-sm" data-icon="search">search</span>
+</span>
+<input class="pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg text-body-md focus:outline-none focus:ring-2 focus:ring-primary w-64" placeholder="Global search orders, clients..." type="text"/>
+</div>
+<button class="p-2 rounded-full hover:bg-surface-variant text-on-surface-variant transition-all" data-icon="notifications">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-md font-bold">EV</div>
+</div>
+</header>
+<!-- Canvas Workspace Content -->
+<main class="flex-1 p-gutter space-y-space-xl overflow-y-auto">
+<!-- Top Action & Title Bar -->
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-space-md">
+<div>
+<h2 class="text-headline-xl font-headline-xl text-on-surface">Payments & Billing</h2>
+<p class="text-body-md text-on-surface-variant">Track collections, outstanding balances, and client advances across all atelier orders.</p>
+</div>
+<div>
+<button class="bg-primary text-on-primary px-space-lg py-space-sm rounded-lg font-label-md font-medium hover:bg-primary-container hover:text-on-primary-container transition-all flex items-center space-x-space-xs shadow-sm">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+<span>Record Payment</span>
+</button>
+</div>
+</div>
+<!-- Metrics Cards Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- Total Collections Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-medium">Total Collections (MTD)</span>
+<div class="p-2 bg-secondary-container text-on-secondary-container rounded-lg">
+<span class="material-symbols-outlined" data-icon="payments" style="font-variation-settings: 'FILL' 1;">payments</span>
+</div>
+</div>
+<div class="my-space-md">
+<h3 class="text-headline-xl font-headline-xl text-on-surface">$24,850.00</h3>
+<p class="text-body-sm text-on-tertiary-container flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-sm" data-icon="trending_up">trending_up</span>
+<span>+14.2% from last month</span>
+</p>
+</div>
+<div class="text-body-sm text-on-surface-variant border-t border-outline-variant pt-space-sm flex justify-between">
+<span>Completed Transactions</span>
+<span class="font-semibold text-on-surface">48 orders</span>
+</div>
+</div>
+<!-- Outstanding Balances Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-medium">Outstanding Balances</span>
+<div class="p-2 bg-error-container text-on-error-container rounded-lg">
+<span class="material-symbols-outlined" data-icon="account_balance_wallet" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+</div>
+</div>
+<div class="my-space-md">
+<h3 class="text-headline-xl font-headline-xl text-on-surface">$4,120.00</h3>
+<p class="text-body-sm text-error flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-sm" data-icon="warning">warning</span>
+<span>12 accounts pending clearance</span>
+</p>
+</div>
+<div class="text-body-sm text-on-surface-variant border-t border-outline-variant pt-space-sm flex justify-between">
+<span>Overdue > 30 Days</span>
+<span class="font-semibold text-error">$850.00</span>
+</div>
+</div>
+<!-- Pending Advances Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="text-label-md text-on-surface-variant font-medium">Pending Advances</span>
+<div class="p-2 bg-primary-fixed text-on-primary-fixed rounded-lg">
+<span class="material-symbols-outlined" data-icon="hourglass_top" style="font-variation-settings: 'FILL' 1;">hourglass_top</span>
+</div>
+</div>
+<div class="my-space-md">
+<h3 class="text-headline-xl font-headline-xl text-on-surface">$3,450.00</h3>
+<p class="text-body-sm text-on-secondary-fixed-variant flex items-center gap-1 mt-1">
+<span class="material-symbols-outlined text-sm" data-icon="info">info</span>
+<span>Awaiting final fitting sign-off</span>
+</p>
+</div>
+<div class="text-body-sm text-on-surface-variant border-t border-outline-variant pt-space-sm flex justify-between">
+<span>Deposit Coverage</span>
+<span class="font-semibold text-on-surface">85% average</span>
+</div>
+</div>
+</div>
+<!-- Filters & Search Toolbar -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md flex flex-wrap items-center justify-between gap-space-md">
+<!-- Search input -->
+<div class="relative flex-1 min-w-[240px]">
+<span class="absolute inset-y-0 left-0 flex items-center pl-3 text-outline">
+<span class="material-symbols-outlined text-sm" data-icon="search">search</span>
+</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg text-body-md focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Search by Payment ID, Order ID, or Customer..." type="text"/>
+</div>
+<!-- Filter Dropdowns -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<!-- Payment Method Filter -->
+<select class="bg-surface border border-outline-variant rounded-lg px-3 py-2 text-label-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+<option value="">Payment Method: All</option>
+<option value="Cash">Cash</option>
+<option value="Bank Transfer">Bank Transfer</option>
+<option value="Card">Card</option>
+</select>
+<!-- Date Range Filter -->
+<select class="bg-surface border border-outline-variant rounded-lg px-3 py-2 text-label-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+<option value="">Date Range: This Month</option>
+<option value="today">Today</option>
+<option value="week">This Week</option>
+<option value="quarter">This Quarter</option>
+<option value="custom">Custom Range</option>
+</select>
+<!-- Status Filter -->
+<select class="bg-surface border border-outline-variant rounded-lg px-3 py-2 text-label-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+<option value="">Status: All</option>
+<option value="Paid">Paid in Full</option>
+<option value="Partial">Partial / Deposit</option>
+<option value="Pending">Pending Clearance</option>
+<option value="Void">Voided</option>
+</select>
+<button class="p-2 border border-outline-variant rounded-lg bg-surface hover:bg-surface-variant text-on-surface transition-all" data-icon="filter_alt_off" title="Reset Filters">
+<span class="material-symbols-outlined text-sm">filter_alt_off</span>
+</button>
+</div>
+</div>
+<!-- Payments & Billing Table Section -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant text-label-md font-semibold text-on-surface-variant">
+<th class="p-space-md">Payment ID</th>
+<th class="p-space-md">Order ID</th>
+<th class="p-space-md">Customer Name</th>
+<th class="p-space-md text-right">Total Amount</th>
+<th class="p-space-md text-right">Paid Amount</th>
+<th class="p-space-md text-right">Balance Due</th>
+<th class="p-space-md">Payment Method</th>
+<th class="p-space-md">Date</th>
+<th class="p-space-md text-center">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant text-body-md text-on-surface">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-space-md font-medium text-primary">#PAY-9021</td>
+<td class="p-space-md text-on-surface-variant">#ORD-4421</td>
+<td class="p-space-md font-medium">Victoria Sterling</td>
+<td class="p-space-md text-right font-semibold">$1,850.00</td>
+<td class="p-space-md text-right text-on-tertiary-container font-medium">$1,850.00</td>
+<td class="p-space-md text-right text-on-surface-variant">$0.00</td>
+<td class="p-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-label-sm bg-secondary-container text-on-secondary-container">
+<span class="material-symbols-outlined text-xs" data-icon="credit_card">credit_card</span>
+                    Card
+                  </span>
+</td>
+<td class="p-space-md text-on-surface-variant">Oct 24, 2023</td>
+<td class="p-space-md">
+<div class="flex items-center justify-center space-x-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="receipt" title="View Receipt">
+<span class="material-symbols-outlined text-sm">receipt</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="add_card" title="Record Payment">
+<span class="material-symbols-outlined text-sm">add_card</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-error hover:bg-error-container" data-icon="block" title="Correct/Void">
+<span class="material-symbols-outlined text-sm">block</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-space-md font-medium text-primary">#PAY-9020</td>
+<td class="p-space-md text-on-surface-variant">#ORD-4418</td>
+<td class="p-space-md font-medium">Julian Montgomery</td>
+<td class="p-space-md text-right font-semibold">$3,200.00</td>
+<td class="p-space-md text-right text-on-tertiary-container font-medium">$1,600.00</td>
+<td class="p-space-md text-right font-medium text-error">$1,600.00</td>
+<td class="p-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-label-sm bg-primary-fixed text-on-primary-fixed">
+<span class="material-symbols-outlined text-xs" data-icon="account_balance">account_balance</span>
+                    Bank Transfer
+                  </span>
+</td>
+<td class="p-space-md text-on-surface-variant">Oct 23, 2023</td>
+<td class="p-space-md">
+<div class="flex items-center justify-center space-x-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="receipt" title="View Receipt">
+<span class="material-symbols-outlined text-sm">receipt</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="add_card" title="Record Payment">
+<span class="material-symbols-outlined text-sm">add_card</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-error hover:bg-error-container" data-icon="block" title="Correct/Void">
+<span class="material-symbols-outlined text-sm">block</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-space-md font-medium text-primary">#PAY-9019</td>
+<td class="p-space-md text-on-surface-variant">#ORD-4415</td>
+<td class="p-space-md font-medium">Beatrice Dupond</td>
+<td class="p-space-md text-right font-semibold">$950.00</td>
+<td class="p-space-md text-right text-on-tertiary-container font-medium">$950.00</td>
+<td class="p-space-md text-right text-on-surface-variant">$0.00</td>
+<td class="p-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-label-sm bg-surface-container-highest text-on-surface">
+<span class="material-symbols-outlined text-xs" data-icon="payments">payments</span>
+                    Cash
+                  </span>
+</td>
+<td class="p-space-md text-on-surface-variant">Oct 22, 2023</td>
+<td class="p-space-md">
+<div class="flex items-center justify-center space-x-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="receipt" title="View Receipt">
+<span class="material-symbols-outlined text-sm">receipt</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="add_card" title="Record Payment">
+<span class="material-symbols-outlined text-sm">add_card</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-error hover:bg-error-container" data-icon="block" title="Correct/Void">
+<span class="material-symbols-outlined text-sm">block</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-space-md font-medium text-primary">#PAY-9018</td>
+<td class="p-space-md text-on-surface-variant">#ORD-4412</td>
+<td class="p-space-md font-medium">Alistair Sterling</td>
+<td class="p-space-md text-right font-semibold">$4,500.00</td>
+<td class="p-space-md text-right text-on-tertiary-container font-medium">$4,500.00</td>
+<td class="p-space-md text-right text-on-surface-variant">$0.00</td>
+<td class="p-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-label-sm bg-secondary-container text-on-secondary-container">
+<span class="material-symbols-outlined text-xs" data-icon="credit_card">credit_card</span>
+                    Card
+                  </span>
+</td>
+<td class="p-space-md text-on-surface-variant">Oct 21, 2023</td>
+<td class="p-space-md">
+<div class="flex items-center justify-center space-x-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="receipt" title="View Receipt">
+<span class="material-symbols-outlined text-sm">receipt</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="add_card" title="Record Payment">
+<span class="material-symbols-outlined text-sm">add_card</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-error hover:bg-error-container" data-icon="block" title="Correct/Void">
+<span class="material-symbols-outlined text-sm">block</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-space-md font-medium text-primary">#PAY-9017</td>
+<td class="p-space-md text-on-surface-variant">#ORD-4409</td>
+<td class="p-space-md font-medium">Genevieve Laurent</td>
+<td class="p-space-md text-right font-semibold">$1,200.00</td>
+<td class="p-space-md text-right text-on-tertiary-container font-medium">$600.00</td>
+<td class="p-space-md text-right font-medium text-error">$600.00</td>
+<td class="p-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-label-sm bg-surface-container-highest text-on-surface">
+<span class="material-symbols-outlined text-xs" data-icon="payments">payments</span>
+                    Cash
+                  </span>
+</td>
+<td class="p-space-md text-on-surface-variant">Oct 20, 2023</td>
+<td class="p-space-md">
+<div class="flex items-center justify-center space-x-2">
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="receipt" title="View Receipt">
+<span class="material-symbols-outlined text-sm">receipt</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-on-surface-variant hover:text-on-surface" data-icon="add_card" title="Record Payment">
+<span class="material-symbols-outlined text-sm">add_card</span>
+</button>
+<button class="p-1.5 hover:bg-surface-variant rounded text-error hover:bg-error-container" data-icon="block" title="Correct/Void">
+<span class="material-symbols-outlined text-sm">block</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination footer -->
+<div class="bg-surface-container-low px-space-md py-space-sm border-t border-outline-variant flex items-center justify-between text-body-sm text-on-surface-variant">
+<span>Showing 1-5 of 48 transactions</span>
+<div class="flex items-center space-x-1">
+<button class="px-3 py-1 bg-surface border border-outline-variant rounded hover:bg-surface-variant disabled:opacity-50" disabled="">Previous</button>
+<button class="px-3 py-1 bg-primary text-on-primary rounded font-medium">1</button>
+<button class="px-3 py-1 bg-surface border border-outline-variant rounded hover:bg-surface-variant">2</button>
+<button class="px-3 py-1 bg-surface border border-outline-variant rounded hover:bg-surface-variant">3</button>
+<button class="px-3 py-1 bg-surface border border-outline-variant rounded hover:bg-surface-variant">Next</button>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>
