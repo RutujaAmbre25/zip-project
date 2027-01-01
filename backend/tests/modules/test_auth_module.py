@@ -4,43 +4,32 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
 
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
-from flask_migrate import downgrade, upgrade
 
-from src.app import create_app
-from src.database import close_db_connections, db
-from src.modules.auth.models import PasswordResetToken, StaffInvitation, User, UserSession
+from src.database import (
+    COL_PASSWORD_RESET_TOKENS,
+    COL_STAFF_INVITATIONS,
+    COL_USER_SESSIONS,
+    COL_USERS,
+    get_collection,
+)
 from src.modules.auth.security import hash_token, rate_limiter
 from src.modules.auth.service import request_password_recovery
 
 
 @pytest.fixture()
-def auth_app() -> Generator[Flask, None, None]:
+def auth_app(app: Flask, monkeypatch: pytest.MonkeyPatch) -> Generator[Flask, None, None]:
     rate_limiter.reset()
-    test_app = create_app(
-        config_overrides={
-            "APP_ENV": "testing",
-            "APP_DEBUG": "false",
-            "DATABASE_URL": "sqlite:///:memory:",
-            "LOG_LEVEL": "WARNING",
-            "LOG_FORMAT": "text",
-            "AUTH_RATE_LIMIT_MAX": "5",
-            "AUTH_RATE_LIMIT_WINDOW_SECONDS": "60",
-        },
-        load_dotenv_file=False,
-    )
-    with test_app.app_context():
-        db.create_all()
-    yield test_app
-    with test_app.app_context():
-        db.session.remove()
-        db.drop_all()
-    close_db_connections(test_app)
+    base_settings = app.config["SETTINGS"]
+    # Lower rate limit solely for auth module tests (mirrors original fixture).
+    from dataclasses import replace
+
+    monkeypatch.setitem(app.config, "SETTINGS", replace(base_settings, auth_rate_limit_max=5))
+    yield app
     rate_limiter.reset()
 
 
@@ -166,10 +155,11 @@ def test_expired_session_rejected(auth_app: Flask, auth_client: FlaskClient) -> 
     bundle = _register_shop(auth_client)
     token = bundle["token"]
     with auth_app.app_context():
-        session = db.session.query(UserSession).filter_by(token_hash=hash_token(token)).first()
-        assert session is not None
-        session.expires_at = datetime.now(UTC) - timedelta(minutes=5)
-        db.session.commit()
+        result = get_collection(COL_USER_SESSIONS).update_one(
+            {"token_hash": hash_token(token)},
+            {"$set": {"expires_at": datetime.now(UTC) - timedelta(minutes=5)}},
+        )
+        assert result.matched_count == 1
 
     res = auth_client.get("/api/v1/auth/me", headers=_auth_header(token))
     assert res.status_code == 401
@@ -255,10 +245,11 @@ def test_staff_invitation_accept_reuse_revoke_and_expiry(
         json={"email": "expired@royalthread.test", "fullName": "Expired User", "role": "Designer"},
     ).get_json()["data"]
     with auth_app.app_context():
-        rec = db.session.get(StaffInvitation, inv3["id"])
-        assert rec is not None
-        rec.expires_at = datetime.now(UTC) - timedelta(hours=1)
-        db.session.commit()
+        result = get_collection(COL_STAFF_INVITATIONS).update_one(
+            {"_id": inv3["id"]},
+            {"$set": {"expires_at": datetime.now(UTC) - timedelta(hours=1)}},
+        )
+        assert result.matched_count == 1
     exp_accept = auth_client.post(
         "/api/v1/auth/invitations/accept",
         json={"token": inv3["inviteToken"], "password": "DesignerPass1"},
@@ -460,7 +451,7 @@ def test_password_recovery_flow_and_session_revocation(
     with auth_app.app_context():
         raw_reset = request_password_recovery("asha@royalthread.test")
         assert raw_reset is not None
-        assert db.session.query(User).filter_by(email="asha@royalthread.test").first() is not None
+        assert get_collection(COL_USERS).find_one({"email": "asha@royalthread.test"}) is not None
 
     reset_ok = auth_client.post(
         "/api/v1/auth/recovery/reset",
@@ -482,14 +473,11 @@ def test_password_recovery_flow_and_session_revocation(
     with auth_app.app_context():
         raw_expired = request_password_recovery("asha@royalthread.test")
         assert raw_expired is not None
-        rec = (
-            db.session.query(PasswordResetToken)
-            .filter_by(token_hash=hash_token(raw_expired))
-            .first()
+        res_upd = get_collection(COL_PASSWORD_RESET_TOKENS).update_one(
+            {"token_hash": hash_token(raw_expired)},
+            {"$set": {"expires_at": datetime.now(UTC) - timedelta(minutes=10)}},
         )
-        assert rec is not None
-        rec.expires_at = datetime.now(UTC) - timedelta(minutes=10)
-        db.session.commit()
+        assert res_upd.matched_count == 1
     exp_res = auth_client.post(
         "/api/v1/auth/recovery/reset",
         json={"token": raw_expired, "newPassword": "RecoveredPass3"},
@@ -497,34 +485,24 @@ def test_password_recovery_flow_and_session_revocation(
     assert exp_res.status_code == 400
 
 
-def test_alembic_migration_upgrade_and_downgrade(tmp_path: Path) -> None:
-    db_file = tmp_path / "migration_test.db"
-    mig_app = create_app(
-        config_overrides={
-            "APP_ENV": "testing",
-            "APP_DEBUG": "false",
-            "DATABASE_URL": f"sqlite:///{db_file.as_posix()}",
-            "LOG_LEVEL": "WARNING",
-        },
-        load_dotenv_file=False,
-    )
-    migrations_dir = str(Path(__file__).resolve().parents[2] / "migrations")
-    try:
-        with mig_app.app_context():
-            upgrade(directory=migrations_dir, revision="head")
-            tables = set(db.inspect(db.engine).get_table_names())
-            assert {
-                "tenants",
-                "users",
-                "tenant_memberships",
-                "user_sessions",
-                "staff_invitations",
-                "password_reset_tokens",
-                "audit_events",
-            } <= tables
-            downgrade(directory=migrations_dir, revision="base")
-            remaining = set(db.inspect(db.engine).get_table_names())
-            assert "tenants" not in remaining
-            upgrade(directory=migrations_dir, revision="head")
-    finally:
-        close_db_connections(mig_app)
+def test_mongodb_auth_unique_indexes_and_validator(auth_app: Flask) -> None:
+    from pymongo.errors import WriteError
+
+    from src.database import COL_TENANTS, get_db
+
+    mdb = get_db(auth_app)
+    for col_name, idx_name in (
+        ("tenants", "uq_tenants_slug"),
+        ("users", "uq_users_email"),
+        ("tenant_memberships", "uq_tenant_memberships_tenant_user"),
+        ("user_sessions", "uq_user_sessions_token_hash"),
+        ("staff_invitations", "uq_staff_invitations_token_hash"),
+        ("password_reset_tokens", "uq_password_reset_tokens_token_hash"),
+    ):
+        info = mdb[col_name].index_information()
+        assert idx_name in info
+        assert info[idx_name].get("unique") is True
+
+    # Schema validator rejects invalid tenant document missing required fields
+    with pytest.raises(WriteError):
+        mdb[COL_TENANTS].insert_one({"_id": "bad-tenant", "name": "Missing Fields"})

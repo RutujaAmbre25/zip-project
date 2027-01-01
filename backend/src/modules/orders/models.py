@@ -1,182 +1,236 @@
-"""SQLAlchemy ORM models for Module 3: Orders, Status History, and Designer Studio."""
+"""MongoDB document models (dataclasses) for Module 3: Orders and Designer Studio.
+
+Consolidates orders, order_status_history, order_design_revisions, and
+order_design_references into a single cohesive MongoDB aggregate document.
+"""
 
 from __future__ import annotations
 
-import uuid
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import (
-    JSON,
-    DateTime,
-    ForeignKey,
-    Index,
-    Integer,
-    Numeric,
-    String,
-    Text,
-    UniqueConstraint,
+from src.database.mongo import (
+    ensure_utc,
+    from_decimal128,
+    new_id,
+    to_decimal128,
+    today_iso,
+    utcnow,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from src.database import db
-from src.modules.auth.models import TenantMembership
-from src.modules.customers.models import Customer, MeasurementVersion
 
 
-def _new_id() -> str:
-    return str(uuid.uuid4())
+@dataclass(slots=True)
+class OrderStatusHistory:
+    """Immutable embedded entry of an order stage transition."""
+
+    from_status: str
+    to_status: str
+    actor_name: str
+    id: str = field(default_factory=new_id)
+    actor_user_id: str | None = None
+    note: str = ""
+    created_at: datetime = field(default_factory=utcnow)
+
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> OrderStatusHistory:
+        return cls(
+            id=str(doc["id"]),
+            from_status=str(doc["from_status"]),
+            to_status=str(doc["to_status"]),
+            actor_user_id=doc.get("actor_user_id"),
+            actor_name=str(doc["actor_name"]),
+            note=str(doc.get("note", "")),
+            created_at=ensure_utc(doc["created_at"]),
+        )
+
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "from_status": self.from_status,
+            "to_status": self.to_status,
+            "actor_user_id": self.actor_user_id,
+            "actor_name": self.actor_name,
+            "note": self.note,
+            "created_at": ensure_utc(self.created_at),
+        }
 
 
-def _utcnow() -> datetime:
-    return datetime.now(UTC)
+@dataclass(slots=True)
+class OrderDesignRevision:
+    """Timestamped, attributable embedded revision of approved design instructions."""
+
+    revision_number: int
+    revision_label: str
+    instructions: str
+    updated_by_name: str
+    id: str = field(default_factory=new_id)
+    updated_by_user_id: str | None = None
+    created_at: datetime = field(default_factory=utcnow)
+
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> OrderDesignRevision:
+        return cls(
+            id=str(doc["id"]),
+            revision_number=int(doc["revision_number"]),
+            revision_label=str(doc["revision_label"]),
+            instructions=str(doc["instructions"]),
+            updated_by_user_id=doc.get("updated_by_user_id"),
+            updated_by_name=str(doc["updated_by_name"]),
+            created_at=ensure_utc(doc["created_at"]),
+        )
+
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "revision_number": int(self.revision_number),
+            "revision_label": self.revision_label,
+            "instructions": self.instructions,
+            "updated_by_user_id": self.updated_by_user_id,
+            "updated_by_name": self.updated_by_name,
+            "created_at": ensure_utc(self.created_at),
+        }
 
 
-def _today_iso() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%d")
+@dataclass(slots=True)
+class OrderDesignReference:
+    """Validated embedded design swatch, sketch, or visual reference."""
+
+    title: str
+    reference_url: str
+    uploaded_by_name: str
+    id: str = field(default_factory=new_id)
+    ref_type: str = "Reference"
+    uploaded_by_user_id: str | None = None
+    created_at: datetime = field(default_factory=utcnow)
+
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> OrderDesignReference:
+        return cls(
+            id=str(doc["id"]),
+            title=str(doc["title"]),
+            reference_url=str(doc["reference_url"]),
+            ref_type=str(doc.get("ref_type", "Reference")),
+            uploaded_by_user_id=doc.get("uploaded_by_user_id"),
+            uploaded_by_name=str(doc["uploaded_by_name"]),
+            created_at=ensure_utc(doc["created_at"]),
+        )
+
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "title": self.title,
+            "reference_url": self.reference_url,
+            "ref_type": self.ref_type,
+            "uploaded_by_user_id": self.uploaded_by_user_id,
+            "uploaded_by_name": self.uploaded_by_name,
+            "created_at": ensure_utc(self.created_at),
+        }
 
 
-class Order(db.Model):  # type: ignore[name-defined]
-    """Tenant-scoped bespoke stitching order linked to a customer and frozen measurement version."""
+@dataclass(slots=True)
+class Order:
+    """Tenant-scoped bespoke stitching order document with embedded workflow & design history."""
 
-    __tablename__ = "orders"
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "order_number", name="uq_orders_tenant_number"),
-        UniqueConstraint("tenant_id", "idempotency_key", name="uq_orders_tenant_idempotency"),
-        Index("ix_orders_tenant_stage", "tenant_id", "stage"),
-        Index("ix_orders_tenant_promised", "tenant_id", "promised_date"),
-        Index("ix_orders_tenant_assignee", "tenant_id", "assigned_membership_id"),
-    )
+    tenant_id: str
+    order_number: str
+    customer_id: str
+    garment_category: str
+    promised_date: str
+    original_promised_date: str
+    agreed_price: Decimal
+    id: str = field(default_factory=new_id)
+    measurement_version_id: str | None = None
+    measurement_version_label: str = "baseline"
+    order_date: str = field(default_factory=today_iso)
+    promised_time_label: str = ""
+    priority: str = "Normal"
+    stage: str = "Measured"
+    assigned_membership_id: str | None = None
+    design_notes: list[str] = field(default_factory=list)
+    status_history: list[OrderStatusHistory] = field(default_factory=list)
+    design_revisions: list[OrderDesignRevision] = field(default_factory=list)
+    design_references: list[OrderDesignReference] = field(default_factory=list)
+    cancellation_reason: str = ""
+    handover_notes: str = ""
+    delivered_at: datetime | None = None
+    delivered_by_name: str | None = None
+    idempotency_key: str | None = None
+    created_by_user_id: str | None = None
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    order_number: Mapped[str] = mapped_column(String(32), nullable=False)
-    customer_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False, index=True
-    )
-    measurement_version_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("measurement_versions.id", ondelete="RESTRICT"), nullable=True
-    )
-    measurement_version_label: Mapped[str] = mapped_column(
-        String(32), nullable=False, default="baseline"
-    )
-    garment_category: Mapped[str] = mapped_column(String(160), nullable=False)
-    order_date: Mapped[str] = mapped_column(String(10), nullable=False, default=_today_iso)
-    promised_date: Mapped[str] = mapped_column(String(10), nullable=False)
-    original_promised_date: Mapped[str] = mapped_column(String(10), nullable=False)
-    promised_time_label: Mapped[str] = mapped_column(String(32), nullable=False, default="")
-    priority: Mapped[str] = mapped_column(String(16), nullable=False, default="Normal")
-    stage: Mapped[str] = mapped_column(String(32), nullable=False, default="Measured")
-    assigned_membership_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("tenant_memberships.id", ondelete="SET NULL"), nullable=True
-    )
-    agreed_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
-    design_notes_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
-    cancellation_reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    handover_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    delivered_by_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    created_by_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
-    )
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> Order:
+        price = from_decimal128(doc["agreed_price"])
+        assert price is not None
+        delivered = doc.get("delivered_at")
+        return cls(
+            id=str(doc["_id"]),
+            tenant_id=str(doc["tenant_id"]),
+            order_number=str(doc["order_number"]),
+            customer_id=str(doc["customer_id"]),
+            measurement_version_id=doc.get("measurement_version_id"),
+            measurement_version_label=str(doc.get("measurement_version_label", "baseline")),
+            garment_category=str(doc["garment_category"]),
+            order_date=str(doc.get("order_date", today_iso())),
+            promised_date=str(doc["promised_date"]),
+            original_promised_date=str(doc["original_promised_date"]),
+            promised_time_label=str(doc.get("promised_time_label", "")),
+            priority=str(doc.get("priority", "Normal")),
+            stage=str(doc.get("stage", "Measured")),
+            assigned_membership_id=doc.get("assigned_membership_id"),
+            agreed_price=price,
+            design_notes=[str(n) for n in doc.get("design_notes", [])],
+            status_history=[
+                OrderStatusHistory.from_doc(h) for h in doc.get("status_history", [])
+            ],
+            design_revisions=[
+                OrderDesignRevision.from_doc(r) for r in doc.get("design_revisions", [])
+            ],
+            design_references=[
+                OrderDesignReference.from_doc(ref) for ref in doc.get("design_references", [])
+            ],
+            cancellation_reason=str(doc.get("cancellation_reason", "")),
+            handover_notes=str(doc.get("handover_notes", "")),
+            delivered_at=ensure_utc(delivered) if delivered is not None else None,
+            delivered_by_name=doc.get("delivered_by_name"),
+            idempotency_key=doc.get("idempotency_key"),
+            created_by_user_id=doc.get("created_by_user_id"),
+            created_at=ensure_utc(doc["created_at"]),
+            updated_at=ensure_utc(doc["updated_at"]),
+        )
 
-    customer: Mapped[Customer] = relationship()
-    measurement_version: Mapped[MeasurementVersion | None] = relationship()
-    assigned_membership: Mapped[TenantMembership | None] = relationship()
-    status_history: Mapped[list[OrderStatusHistory]] = relationship(
-        back_populates="order",
-        cascade="all, delete-orphan",
-        order_by="OrderStatusHistory.created_at.desc()",
-    )
-    design_revisions: Mapped[list[OrderDesignRevision]] = relationship(
-        back_populates="order",
-        cascade="all, delete-orphan",
-        order_by="OrderDesignRevision.revision_number.desc()",
-    )
-    design_references: Mapped[list[OrderDesignReference]] = relationship(
-        back_populates="order",
-        cascade="all, delete-orphan",
-        order_by="OrderDesignReference.created_at.desc()",
-    )
-
-
-class OrderStatusHistory(db.Model):  # type: ignore[name-defined]
-    """Immutable audit log of order stage transitions."""
-
-    __tablename__ = "order_status_history"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    order_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    from_status: Mapped[str] = mapped_column(String(32), nullable=False)
-    to_status: Mapped[str] = mapped_column(String(32), nullable=False)
-    actor_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    actor_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-
-    order: Mapped[Order] = relationship(back_populates="status_history")
-
-
-class OrderDesignRevision(db.Model):  # type: ignore[name-defined]
-    """Timestamped, attributable revision of approved design instructions."""
-
-    __tablename__ = "order_design_revisions"
-    __table_args__ = (
-        UniqueConstraint("order_id", "revision_number", name="uq_order_design_rev_num"),
-    )
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    order_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    revision_label: Mapped[str] = mapped_column(String(24), nullable=False)
-    instructions: Mapped[str] = mapped_column(Text, nullable=False)
-    updated_by_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    updated_by_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-
-    order: Mapped[Order] = relationship(back_populates="design_revisions")
-
-
-class OrderDesignReference(db.Model):  # type: ignore[name-defined]
-    """Validated design swatch, sketch, or visual reference attached to an order."""
-
-    __tablename__ = "order_design_references"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    order_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    title: Mapped[str] = mapped_column(String(160), nullable=False)
-    reference_url: Mapped[str] = mapped_column(String(500), nullable=False)
-    ref_type: Mapped[str] = mapped_column(String(24), nullable=False, default="Reference")
-    uploaded_by_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    uploaded_by_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-
-    order: Mapped[Order] = relationship(back_populates="design_references")
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "tenant_id": self.tenant_id,
+            "order_number": self.order_number,
+            "customer_id": self.customer_id,
+            "measurement_version_id": self.measurement_version_id,
+            "measurement_version_label": self.measurement_version_label,
+            "garment_category": self.garment_category,
+            "order_date": self.order_date,
+            "promised_date": self.promised_date,
+            "original_promised_date": self.original_promised_date,
+            "promised_time_label": self.promised_time_label,
+            "priority": self.priority,
+            "stage": self.stage,
+            "assigned_membership_id": self.assigned_membership_id,
+            "agreed_price": to_decimal128(self.agreed_price),
+            "design_notes": [str(n) for n in self.design_notes],
+            "status_history": [h.to_doc() for h in self.status_history],
+            "design_revisions": [r.to_doc() for r in self.design_revisions],
+            "design_references": [ref.to_doc() for ref in self.design_references],
+            "cancellation_reason": self.cancellation_reason,
+            "handover_notes": self.handover_notes,
+            "delivered_at": (
+                ensure_utc(self.delivered_at) if self.delivered_at is not None else None
+            ),
+            "delivered_by_name": self.delivered_by_name,
+            "idempotency_key": self.idempotency_key,
+            "created_by_user_id": self.created_by_user_id,
+            "created_at": ensure_utc(self.created_at),
+            "updated_at": ensure_utc(self.updated_at),
+        }

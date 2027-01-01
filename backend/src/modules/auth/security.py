@@ -1,4 +1,4 @@
-"""Password hashing, opaque session tokens, rate limiting, and auth/RBAC decorators."""
+"""Password hashing, opaque session tokens, rate limiting, and auth/RBAC decorators (MongoDB)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,14 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from src.common.errors import AppError, ForbiddenError, UnauthorizedError
 from src.config import Settings
-from src.database import db, set_tenant_rls_context
+from src.database.mongo import (
+    COL_TENANT_MEMBERSHIPS,
+    COL_TENANTS,
+    COL_USER_SESSIONS,
+    COL_USERS,
+    ensure_utc,
+    get_collection,
+)
 from src.modules.auth.models import Tenant, TenantMembership, User, UserSession
 from src.modules.auth.permissions import role_has_permission
 
@@ -43,13 +50,6 @@ def generate_opaque_token() -> tuple[str, str]:
 def hash_token(raw_token: str) -> str:
     """Return the SHA-256 hex digest of an opaque token."""
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-
-
-def ensure_utc(dt: datetime) -> datetime:
-    """Normalize naive datetimes (e.g., from SQLite) to timezone-aware UTC."""
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=UTC)
-    return dt.astimezone(UTC)
 
 
 class _RateLimiter:
@@ -107,25 +107,32 @@ def extract_session_token() -> str | None:
 
 
 def resolve_authenticated_session() -> tuple[UserSession, User, TenantMembership, Tenant]:
-    """Validate the incoming session token and return trusted auth context."""
+    """Validate the incoming session token against MongoDB and return trusted auth context."""
     raw_token = extract_session_token()
     if not raw_token:
         raise UnauthorizedError("Authentication required.")
 
     token_digest = hash_token(raw_token)
-    session = db.session.query(UserSession).filter_by(token_hash=token_digest).first()
-    if session is None or session.revoked_at is not None:
+    sessions_col = get_collection(COL_USER_SESSIONS)
+    session_doc = sessions_col.find_one({"token_hash": token_digest})
+    if session_doc is None or session_doc.get("revoked_at") is not None:
         raise UnauthorizedError("Session is invalid or has expired.")
 
+    session = UserSession.from_doc(session_doc)
     now = datetime.now(UTC)
     if ensure_utc(session.expires_at) <= now:
-        session.revoked_at = now
-        db.session.commit()
+        sessions_col.update_one({"_id": session.id}, {"$set": {"revoked_at": now}})
         raise UnauthorizedError("Session has expired. Please sign in again.")
 
-    user = db.session.get(User, session.user_id)
-    membership = db.session.get(TenantMembership, session.membership_id)
-    tenant = db.session.get(Tenant, session.tenant_id)
+    user_doc = get_collection(COL_USERS).find_one({"_id": session.user_id})
+    membership_doc = get_collection(COL_TENANT_MEMBERSHIPS).find_one(
+        {"_id": session.membership_id, "tenant_id": session.tenant_id}
+    )
+    tenant_doc = get_collection(COL_TENANTS).find_one({"_id": session.tenant_id})
+
+    user = User.from_doc(user_doc) if user_doc else None
+    membership = TenantMembership.from_doc(membership_doc) if membership_doc else None
+    tenant = Tenant.from_doc(tenant_doc) if tenant_doc else None
 
     if (
         user is None
@@ -137,15 +144,11 @@ def resolve_authenticated_session() -> tuple[UserSession, User, TenantMembership
         or tenant is None
         or tenant.status != "active"
     ):
-        session.revoked_at = now
-        db.session.commit()
+        sessions_col.update_one({"_id": session.id}, {"$set": {"revoked_at": now}})
         raise UnauthorizedError("Account or shop membership is inactive.")
 
-    # Establish trusted PostgreSQL RLS context for the current transaction.
-    set_tenant_rls_context(tenant.id)
-
     session.last_seen_at = now
-    db.session.commit()
+    sessions_col.update_one({"_id": session.id}, {"$set": {"last_seen_at": now}})
     return session, user, membership, tenant
 
 
@@ -180,3 +183,18 @@ def require_permission(permission: str) -> Callable[[Callable[..., Any]], Callab
         return wrapper  # type: ignore[return-value]
 
     return decorator
+
+
+__all__ = [
+    "ensure_utc",
+    "enforce_rate_limit",
+    "extract_session_token",
+    "generate_opaque_token",
+    "hash_password",
+    "hash_token",
+    "rate_limiter",
+    "require_auth",
+    "require_permission",
+    "resolve_authenticated_session",
+    "verify_password",
+]

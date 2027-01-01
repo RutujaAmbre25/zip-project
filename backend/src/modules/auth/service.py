@@ -1,4 +1,4 @@
-"""Transactional business logic for Module 1: Auth, Onboarding, Staff, Tenant, Audit."""
+"""Business logic for Module 1: Auth, Onboarding, Staff, Tenant, and Audit (MongoDB)."""
 
 from __future__ import annotations
 
@@ -8,13 +8,25 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from flask import current_app, has_request_context, request
-from sqlalchemy import func, or_
+from pymongo import ASCENDING, DESCENDING
+from pymongo.errors import DuplicateKeyError
 
 from src.common.errors import BadRequestError, ConflictError, NotFoundError, UnauthorizedError
 from src.common.logging import get_logger
 from src.common.responses import get_request_id
 from src.config import Settings
-from src.database import db, set_tenant_rls_context
+from src.database.mongo import (
+    COL_AUDIT_EVENTS,
+    COL_PASSWORD_RESET_TOKENS,
+    COL_STAFF_INVITATIONS,
+    COL_TENANT_MEMBERSHIPS,
+    COL_TENANTS,
+    COL_USER_SESSIONS,
+    COL_USERS,
+    ensure_utc,
+    get_collection,
+    utcnow,
+)
 from src.modules.auth.models import (
     AuditEvent,
     PasswordResetToken,
@@ -26,7 +38,6 @@ from src.modules.auth.models import (
 )
 from src.modules.auth.permissions import get_allowed_tabs_for_role, get_permissions_for_role
 from src.modules.auth.security import (
-    ensure_utc,
     generate_opaque_token,
     hash_password,
     hash_token,
@@ -92,20 +103,19 @@ def serialize_user(user: User) -> dict[str, Any]:
     }
 
 
-def serialize_membership(membership: TenantMembership, user: User | None = None) -> dict[str, Any]:
-    resolved_user = user or membership.user
-    initials = "".join(part[0].upper() for part in resolved_user.full_name.split()[:2]) or "ST"
+def serialize_membership(membership: TenantMembership, user: User) -> dict[str, Any]:
+    initials = "".join(part[0].upper() for part in user.full_name.split()[:2]) or "ST"
     return {
         "id": membership.id,
         "tenantId": membership.tenant_id,
         "userId": membership.user_id,
-        "name": resolved_user.full_name,
-        "email": resolved_user.email,
+        "name": user.full_name,
+        "email": user.email,
         "role": membership.role,
         "title": membership.title,
         "specialty": membership.specialty,
         "status": membership.status,
-        "active": membership.status == "active" and resolved_user.is_active,
+        "active": membership.status == "active" and user.is_active,
         "initials": initials,
         "createdAt": ensure_utc(membership.created_at).isoformat(),
         "updatedAt": ensure_utc(membership.updated_at).isoformat(),
@@ -192,7 +202,7 @@ def record_audit_event(
         ip_address=_client_ip(),
         request_id=get_request_id(),
     )
-    db.session.add(event)
+    get_collection(COL_AUDIT_EVENTS).insert_one(event.to_doc())
     return event
 
 
@@ -209,16 +219,17 @@ def _create_session(user: User, membership: TenantMembership, tenant: Tenant) ->
         ip_address=_client_ip(),
         user_agent=_client_ua(),
     )
-    db.session.add(session)
+    get_collection(COL_USER_SESSIONS).insert_one(session.to_doc())
     return raw_token
 
 
 def register_shop_and_owner(data: dict[str, Any]) -> dict[str, Any]:
     """Create a tailoring tenant, owner user, Owner membership, session, and audit event."""
-    existing_user = db.session.query(User).filter_by(email=data["email"]).first()
-    if existing_user is not None:
+    users_col = get_collection(COL_USERS)
+    if users_col.find_one({"email": data["email"]}, {"_id": 1}) is not None:
         raise ConflictError("An account with this email address already exists.")
 
+    now = utcnow()
     tenant = Tenant(
         name=data["shop_name"],
         subtitle=data["subtitle"],
@@ -230,21 +241,17 @@ def register_shop_and_owner(data: dict[str, Any]) -> dict[str, Any]:
         time_zone=data["time_zone"],
         default_unit=data["default_unit"],
         language=data["language"],
+        created_at=now,
+        updated_at=now,
     )
-    db.session.add(tenant)
-    db.session.flush()
-
-    set_tenant_rls_context(tenant.id)
-
     user = User(
         email=data["email"],
         full_name=data["owner_name"],
         password_hash=hash_password(data["password"]),
         is_active=True,
+        created_at=now,
+        updated_at=now,
     )
-    db.session.add(user)
-    db.session.flush()
-
     membership = TenantMembership(
         tenant_id=tenant.id,
         user_id=user.id,
@@ -252,10 +259,20 @@ def register_shop_and_owner(data: dict[str, Any]) -> dict[str, Any]:
         title="Shop Owner",
         specialty="Atelier Management",
         status="active",
+        created_at=now,
+        updated_at=now,
     )
-    db.session.add(membership)
-    db.session.flush()
 
+    tenants_col = get_collection(COL_TENANTS)
+    memberships_col = get_collection(COL_TENANT_MEMBERSHIPS)
+    tenants_col.insert_one(tenant.to_doc())
+    try:
+        users_col.insert_one(user.to_doc())
+    except DuplicateKeyError as exc:
+        tenants_col.delete_one({"_id": tenant.id})
+        raise ConflictError("An account with this email address already exists.") from exc
+
+    memberships_col.insert_one(membership.to_doc())
     raw_token = _create_session(user, membership, tenant)
     record_audit_event(
         tenant_id=tenant.id,
@@ -267,7 +284,6 @@ def register_shop_and_owner(data: dict[str, Any]) -> dict[str, Any]:
         target=tenant.slug,
         summary=f"Created shop '{tenant.name}' and owner account.",
     )
-    db.session.commit()
     logger.info("Shop onboarded.", extra={"tenant_id": tenant.id})
     return serialize_auth_bundle(user, membership, tenant, token=raw_token)
 
@@ -275,46 +291,46 @@ def register_shop_and_owner(data: dict[str, Any]) -> dict[str, Any]:
 def authenticate_user(email: str, password: str) -> dict[str, Any]:
     """Authenticate credentials without disclosing whether an account exists."""
     generic_error = UnauthorizedError("Invalid email or password.")
-    user = db.session.query(User).filter_by(email=email).first()
-
-    if user is None or not user.is_active:
+    user_doc = get_collection(COL_USERS).find_one({"email": email})
+    if user_doc is None or not user_doc.get("is_active", False):
         logger.warning("Failed sign-in attempt (unknown or inactive account).")
         raise generic_error
 
+    user = User.from_doc(user_doc)
+    memberships_col = get_collection(COL_TENANT_MEMBERSHIPS)
+
     if not verify_password(user.password_hash, password):
-        membership = (
-            db.session.query(TenantMembership).filter_by(user_id=user.id, status="active").first()
+        mem_doc = memberships_col.find_one(
+            {"user_id": user.id, "status": "active"},
+            sort=[("created_at", ASCENDING)],
         )
-        if membership is not None:
-            set_tenant_rls_context(membership.tenant_id)
+        if mem_doc is not None:
             record_audit_event(
-                tenant_id=membership.tenant_id,
+                tenant_id=str(mem_doc["tenant_id"]),
                 actor_user_id=user.id,
                 actor_name=user.full_name,
-                actor_role=membership.role,
+                actor_role=str(mem_doc["role"]),
                 action="Sign-In Failed",
                 category="admin",
                 target=user.email,
                 summary="Failed sign-in attempt with invalid credentials.",
             )
-            db.session.commit()
         logger.warning("Failed sign-in attempt (invalid password).", extra={"user_id": user.id})
         raise generic_error
 
-    membership = (
-        db.session.query(TenantMembership)
-        .filter_by(user_id=user.id, status="active")
-        .order_by(TenantMembership.created_at.asc())
-        .first()
+    mem_doc = memberships_col.find_one(
+        {"user_id": user.id, "status": "active"},
+        sort=[("created_at", ASCENDING)],
     )
-    if membership is None:
+    if mem_doc is None:
         raise UnauthorizedError("Your staff access has been deactivated. Contact your shop owner.")
+    membership = TenantMembership.from_doc(mem_doc)
 
-    tenant = db.session.get(Tenant, membership.tenant_id)
-    if tenant is None or tenant.status != "active":
+    tenant_doc = get_collection(COL_TENANTS).find_one({"_id": membership.tenant_id})
+    if tenant_doc is None or tenant_doc.get("status") != "active":
         raise UnauthorizedError("This shop workspace is currently inactive.")
+    tenant = Tenant.from_doc(tenant_doc)
 
-    set_tenant_rls_context(tenant.id)
     raw_token = _create_session(user, membership, tenant)
     record_audit_event(
         tenant_id=tenant.id,
@@ -326,13 +342,17 @@ def authenticate_user(email: str, password: str) -> dict[str, Any]:
         target=user.email,
         summary=f"{user.full_name} signed in.",
     )
-    db.session.commit()
     return serialize_auth_bundle(user, membership, tenant, token=raw_token)
 
 
 def logout_session(session: UserSession, user: User, membership: TenantMembership) -> None:
     """Revoke the active server-side session."""
-    session.revoked_at = datetime.now(UTC)
+    now = utcnow()
+    session.revoked_at = now
+    get_collection(COL_USER_SESSIONS).update_one(
+        {"_id": session.id},
+        {"$set": {"revoked_at": now}},
+    )
     record_audit_event(
         tenant_id=membership.tenant_id,
         actor_user_id=user.id,
@@ -343,7 +363,6 @@ def logout_session(session: UserSession, user: User, membership: TenantMembershi
         target=user.email,
         summary=f"{user.full_name} signed out.",
     )
-    db.session.commit()
 
 
 def update_own_profile(
@@ -353,15 +372,23 @@ def update_own_profile(
 ) -> dict[str, Any]:
     """Allow the signed-in user to update their display name or password."""
     changed: list[str] = []
+    set_fields: dict[str, Any] = {}
     if "full_name" in updates:
         user.full_name = updates["full_name"]
+        set_fields["full_name"] = user.full_name
         changed.append("name")
 
     if "new_password" in updates:
         if not verify_password(user.password_hash, updates["current_password"]):
             raise UnauthorizedError("Current password is incorrect.")
         user.password_hash = hash_password(updates["new_password"])
+        set_fields["password_hash"] = user.password_hash
         changed.append("password")
+
+    now = utcnow()
+    user.updated_at = now
+    set_fields["updated_at"] = now
+    get_collection(COL_USERS).update_one({"_id": user.id}, {"$set": set_fields})
 
     record_audit_event(
         tenant_id=membership.tenant_id,
@@ -373,7 +400,6 @@ def update_own_profile(
         target=user.email,
         summary=f"Updated own account fields: {', '.join(changed)}.",
     )
-    db.session.commit()
     return serialize_user(user)
 
 
@@ -384,9 +410,14 @@ def update_tenant_profile(
     updates: dict[str, Any],
 ) -> dict[str, Any]:
     """Update shop profile and preferences (Owner only)."""
+    now = utcnow()
+    set_fields = dict(updates)
+    set_fields["updated_at"] = now
     for attr, value in updates.items():
         setattr(tenant, attr, value)
+    tenant.updated_at = now
 
+    get_collection(COL_TENANTS).update_one({"_id": tenant.id}, {"$set": set_fields})
     record_audit_event(
         tenant_id=tenant.id,
         actor_user_id=actor_user.id,
@@ -397,19 +428,27 @@ def update_tenant_profile(
         target=tenant.slug,
         summary=f"Updated shop settings: {', '.join(sorted(updates.keys()))}.",
     )
-    db.session.commit()
     return serialize_tenant(tenant)
 
 
 def list_staff_members(tenant_id: str) -> list[dict[str, Any]]:
-    rows = (
-        db.session.query(TenantMembership, User)
-        .join(User, User.id == TenantMembership.user_id)
-        .filter(TenantMembership.tenant_id == tenant_id)
-        .order_by(TenantMembership.created_at.asc())
-        .all()
+    membership_docs = list(
+        get_collection(COL_TENANT_MEMBERSHIPS)
+        .find({"tenant_id": tenant_id})
+        .sort("created_at", ASCENDING)
     )
-    return [serialize_membership(membership, user) for membership, user in rows]
+    if not membership_docs:
+        return []
+    user_ids = [str(m["user_id"]) for m in membership_docs]
+    user_docs = get_collection(COL_USERS).find({"_id": {"$in": user_ids}})
+    users_by_id = {str(u["_id"]): User.from_doc(u) for u in user_docs}
+
+    result: list[dict[str, Any]] = []
+    for m_doc in membership_docs:
+        user = users_by_id.get(str(m_doc["user_id"]))
+        if user is not None:
+            result.append(serialize_membership(TenantMembership.from_doc(m_doc), user))
+    return result
 
 
 def update_staff_member(
@@ -421,15 +460,16 @@ def update_staff_member(
     actor_membership: TenantMembership,
 ) -> dict[str, Any]:
     """Update a staff member's role, status, title, or specialty within the same tenant."""
-    target = (
-        db.session.query(TenantMembership).filter_by(id=membership_id, tenant_id=tenant_id).first()
-    )
-    if target is None:
+    memberships_col = get_collection(COL_TENANT_MEMBERSHIPS)
+    target_doc = memberships_col.find_one({"_id": membership_id, "tenant_id": tenant_id})
+    if target_doc is None:
         raise NotFoundError("Staff member not found.")
+    target = TenantMembership.from_doc(target_doc)
 
-    target_user = db.session.get(User, target.user_id)
-    if target_user is None:
+    target_user_doc = get_collection(COL_USERS).find_one({"_id": target.user_id})
+    if target_user_doc is None:
         raise NotFoundError("Staff member not found.")
+    target_user = User.from_doc(target_user_doc)
 
     new_role = updates.get("role", target.role)
     new_status = updates.get("status", target.status)
@@ -444,10 +484,8 @@ def update_staff_member(
         and (new_role != "Owner" or new_status != "active")
     )
     if is_losing_owner:
-        active_owner_count = (
-            db.session.query(func.count(TenantMembership.id))
-            .filter_by(tenant_id=tenant_id, role="Owner", status="active")
-            .scalar()
+        active_owner_count = memberships_col.count_documents(
+            {"tenant_id": tenant_id, "role": "Owner", "status": "active"}
         )
         if active_owner_count <= 1:
             raise ConflictError("At least one active Owner must remain in the shop.")
@@ -455,20 +493,23 @@ def update_staff_member(
     old_role = target.role
     old_status = target.status
 
+    now = utcnow()
+    set_fields: dict[str, Any] = dict(updates)
+    set_fields["updated_at"] = now
     for attr, value in updates.items():
         setattr(target, attr, value)
+    target.updated_at = now
+    memberships_col.update_one({"_id": target.id, "tenant_id": tenant_id}, {"$set": set_fields})
 
     # Revoke active sessions immediately on deactivation.
     if new_status == "deactivated" and old_status != "deactivated":
-        now = datetime.now(UTC)
-        (
-            db.session.query(UserSession)
-            .filter(
-                UserSession.tenant_id == tenant_id,
-                UserSession.membership_id == target.id,
-                UserSession.revoked_at.is_(None),
-            )
-            .update({"revoked_at": now})
+        get_collection(COL_USER_SESSIONS).update_many(
+            {
+                "tenant_id": tenant_id,
+                "membership_id": target.id,
+                "revoked_at": None,
+            },
+            {"$set": {"revoked_at": now}},
         )
 
     changes: list[str] = []
@@ -492,7 +533,6 @@ def update_staff_member(
         summary=f"Updated {target_user.full_name}: {', '.join(changes)}.",
         metadata={"oldRole": old_role, "newRole": target.role, "status": target.status},
     )
-    db.session.commit()
     return serialize_membership(target, target_user)
 
 
@@ -504,27 +544,26 @@ def create_staff_invitation(
     actor_membership: TenantMembership,
 ) -> dict[str, Any]:
     """Create a single-use staff invitation and return its metadata + one-time token."""
-    existing_user = db.session.query(User).filter_by(email=data["email"]).first()
+    existing_user = get_collection(COL_USERS).find_one({"email": data["email"]}, {"_id": 1})
     if existing_user is not None:
-        existing_membership = (
-            db.session.query(TenantMembership)
-            .filter_by(tenant_id=tenant_id, user_id=existing_user.id)
-            .first()
+        existing_membership = get_collection(COL_TENANT_MEMBERSHIPS).find_one(
+            {"tenant_id": tenant_id, "user_id": str(existing_user["_id"])},
+            {"_id": 1},
         )
         if existing_membership is not None:
             raise ConflictError("A staff member with this email already belongs to your shop.")
 
     now = datetime.now(UTC)
-    active_invite = (
-        db.session.query(StaffInvitation)
-        .filter(
-            StaffInvitation.tenant_id == tenant_id,
-            StaffInvitation.email == data["email"],
-            StaffInvitation.accepted_at.is_(None),
-            StaffInvitation.revoked_at.is_(None),
-            StaffInvitation.expires_at > now,
-        )
-        .first()
+    invites_col = get_collection(COL_STAFF_INVITATIONS)
+    active_invite = invites_col.find_one(
+        {
+            "tenant_id": tenant_id,
+            "email": data["email"],
+            "accepted_at": None,
+            "revoked_at": None,
+            "expires_at": {"$gt": now},
+        },
+        {"_id": 1},
     )
     if active_invite is not None:
         raise ConflictError("A pending invitation already exists for this email address.")
@@ -541,9 +580,9 @@ def create_staff_invitation(
         token_hash=token_digest,
         invited_by_user_id=actor_user.id,
         expires_at=now + timedelta(hours=settings.invite_ttl_hours),
+        created_at=now,
     )
-    db.session.add(invitation)
-    db.session.flush()
+    invites_col.insert_one(invitation.to_doc())
 
     record_audit_event(
         tenant_id=tenant_id,
@@ -555,23 +594,21 @@ def create_staff_invitation(
         target=invitation.email,
         summary=f"Invited {invitation.full_name} as {invitation.role}.",
     )
-    db.session.commit()
 
     result = serialize_invitation(invitation)
     # Return the one-time invite token to the authorized owner so they can share it.
-    # Only the SHA-256 hash is persisted in the database.
+    # Only the SHA-256 hash is persisted in MongoDB.
     result["inviteToken"] = raw_token
     return result
 
 
 def list_staff_invitations(tenant_id: str) -> list[dict[str, Any]]:
-    invitations = (
-        db.session.query(StaffInvitation)
-        .filter_by(tenant_id=tenant_id)
-        .order_by(StaffInvitation.created_at.desc())
-        .all()
+    docs = (
+        get_collection(COL_STAFF_INVITATIONS)
+        .find({"tenant_id": tenant_id})
+        .sort("created_at", DESCENDING)
     )
-    return [serialize_invitation(inv) for inv in invitations]
+    return [serialize_invitation(StaffInvitation.from_doc(d)) for d in docs]
 
 
 def revoke_staff_invitation(
@@ -581,17 +618,22 @@ def revoke_staff_invitation(
     actor_user: User,
     actor_membership: TenantMembership,
 ) -> dict[str, Any]:
-    invitation = (
-        db.session.query(StaffInvitation).filter_by(id=invitation_id, tenant_id=tenant_id).first()
-    )
-    if invitation is None:
+    invites_col = get_collection(COL_STAFF_INVITATIONS)
+    doc = invites_col.find_one({"_id": invitation_id, "tenant_id": tenant_id})
+    if doc is None:
         raise NotFoundError("Invitation not found.")
+    invitation = StaffInvitation.from_doc(doc)
     if invitation.accepted_at is not None:
         raise ConflictError("Accepted invitations cannot be revoked.")
     if invitation.revoked_at is not None:
         raise ConflictError("Invitation has already been revoked.")
 
-    invitation.revoked_at = datetime.now(UTC)
+    now = utcnow()
+    invitation.revoked_at = now
+    invites_col.update_one(
+        {"_id": invitation.id, "tenant_id": tenant_id},
+        {"$set": {"revoked_at": now}},
+    )
     record_audit_event(
         tenant_id=tenant_id,
         actor_user_id=actor_user.id,
@@ -602,16 +644,17 @@ def revoke_staff_invitation(
         target=invitation.email,
         summary=f"Revoked pending invitation for {invitation.full_name}.",
     )
-    db.session.commit()
     return serialize_invitation(invitation)
 
 
 def accept_staff_invitation(data: dict[str, str]) -> dict[str, Any]:
     """Validate and accept a single-use staff invitation, creating a session."""
     token_digest = hash_token(data["token"])
-    invitation = db.session.query(StaffInvitation).filter_by(token_hash=token_digest).first()
-    if invitation is None:
+    invites_col = get_collection(COL_STAFF_INVITATIONS)
+    doc = invites_col.find_one({"token_hash": token_digest})
+    if doc is None:
         raise BadRequestError("Invitation link is invalid.")
+    invitation = StaffInvitation.from_doc(doc)
     if invitation.accepted_at is not None:
         raise ConflictError("This invitation has already been used.")
     if invitation.revoked_at is not None:
@@ -621,25 +664,24 @@ def accept_staff_invitation(data: dict[str, str]) -> dict[str, Any]:
     if ensure_utc(invitation.expires_at) <= now:
         raise BadRequestError("This invitation has expired. Ask your shop owner for a new invite.")
 
-    tenant = db.session.get(Tenant, invitation.tenant_id)
-    if tenant is None or tenant.status != "active":
+    tenant_doc = get_collection(COL_TENANTS).find_one({"_id": invitation.tenant_id})
+    if tenant_doc is None or tenant_doc.get("status") != "active":
         raise BadRequestError("This shop workspace is no longer active.")
+    tenant = Tenant.from_doc(tenant_doc)
 
-    existing_user = db.session.query(User).filter_by(email=invitation.email).first()
-    if existing_user is not None:
+    users_col = get_collection(COL_USERS)
+    if users_col.find_one({"email": invitation.email}, {"_id": 1}) is not None:
         raise ConflictError("An account with this email already exists.")
 
-    set_tenant_rls_context(tenant.id)
     full_name = data["full_name"] or invitation.full_name
     user = User(
         email=invitation.email,
         full_name=full_name,
         password_hash=hash_password(data["password"]),
         is_active=True,
+        created_at=now,
+        updated_at=now,
     )
-    db.session.add(user)
-    db.session.flush()
-
     membership = TenantMembership(
         tenant_id=tenant.id,
         user_id=user.id,
@@ -647,11 +689,20 @@ def accept_staff_invitation(data: dict[str, str]) -> dict[str, Any]:
         title=invitation.title,
         specialty=invitation.specialty,
         status="active",
+        created_at=now,
+        updated_at=now,
     )
-    db.session.add(membership)
-    db.session.flush()
 
-    invitation.accepted_at = now
+    try:
+        users_col.insert_one(user.to_doc())
+    except DuplicateKeyError as exc:
+        raise ConflictError("An account with this email already exists.") from exc
+
+    get_collection(COL_TENANT_MEMBERSHIPS).insert_one(membership.to_doc())
+    invites_col.update_one(
+        {"_id": invitation.id, "tenant_id": tenant.id},
+        {"$set": {"accepted_at": now}},
+    )
     raw_token = _create_session(user, membership, tenant)
     record_audit_event(
         tenant_id=tenant.id,
@@ -663,7 +714,6 @@ def accept_staff_invitation(data: dict[str, str]) -> dict[str, Any]:
         target=user.email,
         summary=f"{user.full_name} activated their account as {membership.role}.",
     )
-    db.session.commit()
     return serialize_auth_bundle(user, membership, tenant, token=raw_token)
 
 
@@ -673,36 +723,37 @@ def request_password_recovery(email: str) -> str | None:
     Never expose whether the account exists to the caller.
     Returns the raw token solely for internal/non-production testing hooks.
     """
-    user = db.session.query(User).filter_by(email=email, is_active=True).first()
-    if user is None:
+    user_doc = get_collection(COL_USERS).find_one({"email": email, "is_active": True})
+    if user_doc is None:
         return None
+    user = User.from_doc(user_doc)
 
     settings = _get_settings()
     raw_token, token_digest = generate_opaque_token()
+    now = utcnow()
     reset_token = PasswordResetToken(
         user_id=user.id,
         token_hash=token_digest,
-        expires_at=datetime.now(UTC) + timedelta(minutes=settings.reset_ttl_minutes),
+        expires_at=now + timedelta(minutes=settings.reset_ttl_minutes),
+        created_at=now,
     )
-    db.session.add(reset_token)
+    get_collection(COL_PASSWORD_RESET_TOKENS).insert_one(reset_token.to_doc())
 
-    membership = (
-        db.session.query(TenantMembership).filter_by(user_id=user.id, status="active").first()
+    mem_doc = get_collection(COL_TENANT_MEMBERSHIPS).find_one(
+        {"user_id": user.id, "status": "active"}
     )
-    if membership is not None:
-        set_tenant_rls_context(membership.tenant_id)
+    if mem_doc is not None:
         record_audit_event(
-            tenant_id=membership.tenant_id,
+            tenant_id=str(mem_doc["tenant_id"]),
             actor_user_id=user.id,
             actor_name=user.full_name,
-            actor_role=membership.role,
+            actor_role=str(mem_doc["role"]),
             action="Password Reset Requested",
             category="admin",
             target=user.email,
             summary="A password recovery token was generated.",
         )
 
-    db.session.commit()
     logger.info("Password reset token generated.", extra={"user_id": user.id})
     return raw_token
 
@@ -710,45 +761,48 @@ def request_password_recovery(email: str) -> str | None:
 def reset_password_with_token(token: str, new_password: str) -> None:
     """Reset password using a valid single-use recovery token and revoke active sessions."""
     token_digest = hash_token(token)
-    reset_record = db.session.query(PasswordResetToken).filter_by(token_hash=token_digest).first()
-    if reset_record is None or reset_record.used_at is not None:
+    resets_col = get_collection(COL_PASSWORD_RESET_TOKENS)
+    doc = resets_col.find_one({"token_hash": token_digest})
+    if doc is None or doc.get("used_at") is not None:
         raise BadRequestError("Password reset token is invalid or has already been used.")
+    reset_record = PasswordResetToken.from_doc(doc)
 
     now = datetime.now(UTC)
     if ensure_utc(reset_record.expires_at) <= now:
         raise BadRequestError("Password reset token has expired.")
 
-    user = db.session.get(User, reset_record.user_id)
-    if user is None or not user.is_active:
+    users_col = get_collection(COL_USERS)
+    user_doc = users_col.find_one({"_id": reset_record.user_id})
+    if user_doc is None or not user_doc.get("is_active", False):
         raise BadRequestError("Account is unavailable for password reset.")
+    user = User.from_doc(user_doc)
 
-    user.password_hash = hash_password(new_password)
-    reset_record.used_at = now
+    users_col.update_one(
+        {"_id": user.id},
+        {"$set": {"password_hash": hash_password(new_password), "updated_at": now}},
+    )
+    resets_col.update_one({"_id": reset_record.id}, {"$set": {"used_at": now}})
 
     # Revoke all existing sessions for security.
-    (
-        db.session.query(UserSession)
-        .filter(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
-        .update({"revoked_at": now})
+    get_collection(COL_USER_SESSIONS).update_many(
+        {"user_id": user.id, "revoked_at": None},
+        {"$set": {"revoked_at": now}},
     )
 
-    membership = (
-        db.session.query(TenantMembership).filter_by(user_id=user.id, status="active").first()
+    mem_doc = get_collection(COL_TENANT_MEMBERSHIPS).find_one(
+        {"user_id": user.id, "status": "active"}
     )
-    if membership is not None:
-        set_tenant_rls_context(membership.tenant_id)
+    if mem_doc is not None:
         record_audit_event(
-            tenant_id=membership.tenant_id,
+            tenant_id=str(mem_doc["tenant_id"]),
             actor_user_id=user.id,
             actor_name=user.full_name,
-            actor_role=membership.role,
+            actor_role=str(mem_doc["role"]),
             action="Password Reset Completed",
             category="admin",
             target=user.email,
             summary="Password was reset and active sessions were revoked.",
         )
-
-    db.session.commit()
 
 
 def list_audit_events(
@@ -762,25 +816,27 @@ def list_audit_events(
     safe_limit = max(1, min(limit, 200))
     safe_offset = max(0, offset)
 
-    query = db.session.query(AuditEvent).filter(AuditEvent.tenant_id == tenant_id)
+    query: dict[str, Any] = {"tenant_id": tenant_id}
     trimmed = search.strip()
     if trimmed:
-        pattern = f"%{trimmed}%"
-        query = query.filter(
-            or_(
-                AuditEvent.action.ilike(pattern),
-                AuditEvent.actor_name.ilike(pattern),
-                AuditEvent.target.ilike(pattern),
-                AuditEvent.summary.ilike(pattern),
-            )
-        )
+        regex = {"$regex": re.escape(trimmed), "$options": "i"}
+        query["$or"] = [
+            {"action": regex},
+            {"actor_name": regex},
+            {"target": regex},
+            {"summary": regex},
+        ]
 
-    total = query.count()
-    events = (
-        query.order_by(AuditEvent.created_at.desc()).offset(safe_offset).limit(safe_limit).all()
+    audits_col = get_collection(COL_AUDIT_EVENTS)
+    total = audits_col.count_documents(query)
+    docs = (
+        audits_col.find(query)
+        .sort("created_at", DESCENDING)
+        .skip(safe_offset)
+        .limit(safe_limit)
     )
     return {
-        "events": [serialize_audit_event(ev) for ev in events],
+        "events": [serialize_audit_event(AuditEvent.from_doc(ev)) for ev in docs],
         "total": total,
         "limit": safe_limit,
         "offset": safe_offset,

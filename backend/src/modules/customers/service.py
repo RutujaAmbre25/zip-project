@@ -1,4 +1,4 @@
-"""Business logic for Module 2: Customer profiles and immutable versioned measurements."""
+"""Business logic for Module 2: Customer profiles and immutable versioned measurements (MongoDB)."""
 
 from __future__ import annotations
 
@@ -7,15 +7,18 @@ from decimal import Decimal
 from typing import Any
 
 from src.common.errors import ConflictError, NotFoundError
-from src.database import db
+from src.database.mongo import (
+    COL_CUSTOMERS,
+    COL_MEASUREMENT_VERSIONS,
+    ensure_utc,
+    get_collection,
+    today_iso,
+    utcnow,
+)
 from src.modules.auth.models import TenantMembership, User
 from src.modules.auth.service import record_audit_event
 from src.modules.customers import repository
 from src.modules.customers.models import Customer, MeasurementVersion
-
-
-def _today_iso() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%d")
 
 
 def _dec_to_float(val: Decimal | None) -> float | None:
@@ -23,9 +26,7 @@ def _dec_to_float(val: Decimal | None) -> float | None:
 
 
 def _ensure_utc_iso(dt: datetime) -> str:
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=UTC).isoformat()
-    return dt.astimezone(UTC).isoformat()
+    return ensure_utc(dt).isoformat()
 
 
 def serialize_measurement(m: MeasurementVersion) -> dict[str, Any]:
@@ -50,7 +51,13 @@ def serialize_measurement(m: MeasurementVersion) -> dict[str, Any]:
     }
 
 
-def serialize_customer(customer: Customer, *, include_measurements: bool = False) -> dict[str, Any]:
+def serialize_customer(
+    customer: Customer,
+    *,
+    measurements: list[MeasurementVersion] | None = None,
+    include_measurements: bool = False,
+) -> dict[str, Any]:
+    resolved_measurements = measurements if measurements is not None else []
     initials = "".join(part[0].upper() for part in customer.name.split()[:2]) or "CL"
     payload: dict[str, Any] = {
         "id": customer.id,
@@ -64,7 +71,7 @@ def serialize_customer(customer: Customer, *, include_measurements: bool = False
         "archived": customer.is_archived,
         "lastVisit": customer.last_visit_date,
         "initials": initials,
-        "measurementCount": len(customer.measurements),
+        "measurementCount": len(resolved_measurements),
         "createdAt": _ensure_utc_iso(customer.created_at),
         "updatedAt": _ensure_utc_iso(customer.updated_at),
     }
@@ -72,7 +79,7 @@ def serialize_customer(customer: Customer, *, include_measurements: bool = False
         payload["measurements"] = [
             serialize_measurement(m)
             for m in sorted(
-                customer.measurements, key=lambda item: item.version_number, reverse=True
+                resolved_measurements, key=lambda item: item.version_number, reverse=True
             )
         ]
     return payload
@@ -87,8 +94,18 @@ def list_customers_for_tenant(tenant_id: str, params: dict[str, Any]) -> dict[st
         limit=params["limit"],
         offset=params["offset"],
     )
+    measurements_map = repository.get_measurements_map_for_customers(
+        tenant_id, [c.id for c in items]
+    )
     return {
-        "customers": [serialize_customer(c, include_measurements=True) for c in items],
+        "customers": [
+            serialize_customer(
+                c,
+                measurements=measurements_map.get(c.id, []),
+                include_measurements=True,
+            )
+            for c in items
+        ],
         "total": total,
         "limit": params["limit"],
         "offset": params["offset"],
@@ -99,7 +116,8 @@ def get_customer_detail(tenant_id: str, customer_id: str) -> dict[str, Any]:
     customer = repository.get_customer_by_id(tenant_id, customer_id)
     if customer is None:
         raise NotFoundError("Customer not found.")
-    return serialize_customer(customer, include_measurements=True)
+    versions = repository.list_measurements_for_customer(tenant_id, customer_id)
+    return serialize_customer(customer, measurements=versions, include_measurements=True)
 
 
 def create_customer(
@@ -135,6 +153,7 @@ def create_customer(
             )
 
     code = repository.next_customer_code(tenant_id)
+    now = utcnow()
     customer = Customer(
         tenant_id=tenant_id,
         customer_code=code,
@@ -145,11 +164,12 @@ def create_customer(
         address=data["address"],
         tier=data["tier"],
         notes=data["notes"],
-        last_visit_date=_today_iso(),
+        last_visit_date=today_iso(),
         created_by_user_id=actor_user.id,
+        created_at=now,
+        updated_at=now,
     )
-    db.session.add(customer)
-    db.session.flush()
+    get_collection(COL_CUSTOMERS).insert_one(customer.to_doc())
 
     record_audit_event(
         tenant_id=tenant_id,
@@ -161,8 +181,7 @@ def create_customer(
         target=customer.customer_code,
         summary=f"Created customer profile '{customer.name}' ({customer.tier}).",
     )
-    db.session.commit()
-    return serialize_customer(customer, include_measurements=True)
+    return serialize_customer(customer, measurements=[], include_measurements=True)
 
 
 def update_customer(
@@ -177,9 +196,21 @@ def update_customer(
     if customer is None:
         raise NotFoundError("Customer not found.")
 
+    now = datetime.now(UTC)
+    today = today_iso()
+    set_fields: dict[str, Any] = dict(updates)
+    set_fields["last_visit_date"] = today
+    set_fields["updated_at"] = now
+
     for attr, value in updates.items():
         setattr(customer, attr, value)
-    customer.last_visit_date = _today_iso()
+    customer.last_visit_date = today
+    customer.updated_at = now
+
+    get_collection(COL_CUSTOMERS).update_one(
+        {"_id": customer.id, "tenant_id": tenant_id},
+        {"$set": set_fields},
+    )
 
     # Do not log raw personal contact details beyond safe field names.
     changed_fields = sorted(k for k in updates if k != "phone_normalized")
@@ -193,8 +224,8 @@ def update_customer(
         target=customer.customer_code,
         summary=f"Updated customer fields: {', '.join(changed_fields)}.",
     )
-    db.session.commit()
-    return serialize_customer(customer, include_measurements=True)
+    versions = repository.list_measurements_for_customer(tenant_id, customer.id)
+    return serialize_customer(customer, measurements=versions, include_measurements=True)
 
 
 def set_customer_archived(
@@ -209,7 +240,14 @@ def set_customer_archived(
     if customer is None:
         raise NotFoundError("Customer not found.")
 
+    now = utcnow()
     customer.is_archived = archived
+    customer.updated_at = now
+    get_collection(COL_CUSTOMERS).update_one(
+        {"_id": customer.id, "tenant_id": tenant_id},
+        {"$set": {"is_archived": archived, "updated_at": now}},
+    )
+
     action = "Customer Archived" if archived else "Customer Restored"
     record_audit_event(
         tenant_id=tenant_id,
@@ -221,8 +259,8 @@ def set_customer_archived(
         target=customer.customer_code,
         summary=f"{action}: '{customer.name}'.",
     )
-    db.session.commit()
-    return serialize_customer(customer, include_measurements=True)
+    versions = repository.list_measurements_for_customer(tenant_id, customer.id)
+    return serialize_customer(customer, measurements=versions, include_measurements=True)
 
 
 def list_measurements(tenant_id: str, customer_id: str) -> list[dict[str, Any]]:
@@ -255,7 +293,8 @@ def record_measurement_version(
 
     next_num = repository.next_measurement_version_number(tenant_id, customer_id)
     label = f"v{next_num}"
-    today = _today_iso()
+    today = today_iso()
+    now = utcnow()
 
     version = MeasurementVersion(
         tenant_id=tenant_id,
@@ -275,10 +314,13 @@ def record_measurement_version(
         fit_notes=data["fit_notes"],
         recorded_by_user_id=actor_user.id,
         recorded_by_name=actor_user.full_name,
+        created_at=now,
     )
-    customer.last_visit_date = today
-    db.session.add(version)
-    db.session.flush()
+    get_collection(COL_MEASUREMENT_VERSIONS).insert_one(version.to_doc())
+    get_collection(COL_CUSTOMERS).update_one(
+        {"_id": customer.id, "tenant_id": tenant_id},
+        {"$set": {"last_visit_date": today, "updated_at": now}},
+    )
 
     # PRD Section 18.1: Do not duplicate sensitive measurement values in general logs/audit.
     record_audit_event(
@@ -291,5 +333,4 @@ def record_measurement_version(
         target=f"{customer.customer_code} {label}",
         summary=f"Recorded measurement {label} ({data['garment_category']}, unit: {data['unit']}).",
     )
-    db.session.commit()
     return serialize_measurement(version)

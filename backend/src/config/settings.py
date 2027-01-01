@@ -1,4 +1,4 @@
-"""Centralized runtime configuration and environment validation."""
+"""Centralized runtime configuration and environment validation (MongoDB)."""
 
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from dotenv import load_dotenv
 VALID_ENVIRONMENTS = frozenset({"development", "testing", "staging", "production"})
 VALID_LOG_LEVELS = frozenset({"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
 VALID_LOG_FORMATS = frozenset({"text", "json"})
-SUPPORTED_DB_SCHEMES = frozenset({"postgresql", "postgresql+psycopg", "sqlite"})
+SUPPORTED_MONGO_SCHEMES = frozenset({"mongodb", "mongodb+srv"})
 DEFAULT_DEV_SECRET = "dev-insecure-local-secret-do-not-use-in-prod"
+DEFAULT_MONGODB_DB_NAME = "stitchease"
 PLACEHOLDER_SECRETS = frozenset(
     {
         "change-me",
@@ -32,7 +33,7 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class Settings:
-    """Validated runtime settings for the Flask application."""
+    """Validated runtime settings for the Flask + MongoDB application."""
 
     app_env: str
     debug: bool
@@ -41,10 +42,12 @@ class Settings:
     app_version: str
     api_prefix: str
     secret_key: str
-    database_url: str
-    db_pool_size: int
-    db_max_overflow: int
+    mongodb_uri: str
+    mongodb_db_name: str
+    mongodb_max_pool_size: int
+    mongodb_min_pool_size: int
     db_connect_timeout_seconds: int
+    mongodb_init_indexes: bool
     log_level: str
     log_format: str
     cors_allowed_origins: tuple[str, ...]
@@ -64,29 +67,19 @@ class Settings:
     def is_testing(self) -> bool:
         return self.app_env == "testing"
 
-    @property
-    def is_sqlite(self) -> bool:
-        return self.database_url.startswith("sqlite:")
-
     def to_flask_config(self) -> dict[str, object]:
         """Convert validated settings into Flask configuration keys."""
-        engine_options: dict[str, object] = {"pool_pre_ping": True}
-        if not self.is_sqlite:
-            engine_options.update(
-                {
-                    "pool_size": self.db_pool_size,
-                    "max_overflow": self.db_max_overflow,
-                    "connect_args": {"connect_timeout": self.db_connect_timeout_seconds},
-                }
-            )
         return {
             "ENV": self.app_env,
             "DEBUG": self.debug,
             "TESTING": self.is_testing,
             "SECRET_KEY": self.secret_key,
-            "SQLALCHEMY_DATABASE_URI": self.database_url,
-            "SQLALCHEMY_TRACK_MODIFICATIONS": False,
-            "SQLALCHEMY_ENGINE_OPTIONS": engine_options,
+            "MONGODB_URI": self.mongodb_uri,
+            "MONGODB_DB_NAME": self.mongodb_db_name,
+            "MONGODB_MAX_POOL_SIZE": self.mongodb_max_pool_size,
+            "MONGODB_MIN_POOL_SIZE": self.mongodb_min_pool_size,
+            "MONGODB_CONNECT_TIMEOUT_SECONDS": self.db_connect_timeout_seconds,
+            "MONGODB_INIT_INDEXES": self.mongodb_init_indexes,
         }
 
 
@@ -120,25 +113,23 @@ def _parse_origins(value: str | None) -> tuple[str, ...]:
     return origins
 
 
-def _normalize_and_validate_db_url(raw_url: str | None, app_env: str) -> str:
-    if raw_url is None or raw_url.strip() == "":
+def _validate_mongodb_uri(raw_uri: str | None) -> tuple[str, str]:
+    """Validate MongoDB URI and extract optional database name from URI path."""
+    if raw_uri is None or raw_uri.strip() == "":
         raise ConfigError(
-            "DATABASE_URL is required. Set it in backend/.env or the process environment "
-            "(for example: postgresql+psycopg://postgres:postgres@localhost:5432/stitchease_dev)."
+            "MONGODB_URI is required. Set it in backend/.env or the process environment "
+            "(for example: mongodb://localhost:27017/stitchease)."
         )
-    url = raw_url.strip()
-    parsed = urlparse(url)
+    uri = raw_uri.strip()
+    parsed = urlparse(uri)
     scheme = parsed.scheme.lower()
-    if scheme not in SUPPORTED_DB_SCHEMES:
-        supported = ", ".join(sorted(SUPPORTED_DB_SCHEMES))
+    if scheme not in SUPPORTED_MONGO_SCHEMES:
+        supported = ", ".join(sorted(SUPPORTED_MONGO_SCHEMES))
         raise ConfigError(
-            f"Unsupported DATABASE_URL scheme {scheme!r}. Supported schemes: {supported}."
+            f"Unsupported MONGODB_URI scheme {scheme!r}. Supported schemes: {supported}."
         )
-    if scheme == "postgresql":
-        url = "postgresql+psycopg://" + url.removeprefix("postgresql://")
-    if app_env == "production" and scheme == "sqlite":
-        raise ConfigError("SQLite DATABASE_URL is not allowed when APP_ENV=production.")
-    return url
+    path_db = parsed.path.lstrip("/").split("/")[0].strip() if parsed.path else ""
+    return uri, path_db
 
 
 def load_settings(
@@ -187,17 +178,30 @@ def load_settings(
     else:
         secret_key = raw_secret or DEFAULT_DEV_SECRET
 
-    database_url = _normalize_and_validate_db_url(env.get("DATABASE_URL"), app_env)
-    db_pool_size = _parse_int(env.get("DB_POOL_SIZE"), 5, "DB_POOL_SIZE", minimum=1, maximum=100)
-    db_max_overflow = _parse_int(
-        env.get("DB_MAX_OVERFLOW"), 10, "DB_MAX_OVERFLOW", minimum=0, maximum=200
+    # Support canonical MONGODB_URI and legacy MONGO_URI alias.
+    raw_mongo_uri = env.get("MONGODB_URI") or env.get("MONGO_URI")
+    mongodb_uri, uri_db_name = _validate_mongodb_uri(raw_mongo_uri)
+    mongodb_db_name = (
+        env.get("MONGODB_DB_NAME", "").strip() or uri_db_name or DEFAULT_MONGODB_DB_NAME
     )
+    mongodb_max_pool_size = _parse_int(
+        env.get("MONGODB_MAX_POOL_SIZE"), 20, "MONGODB_MAX_POOL_SIZE", minimum=1, maximum=200
+    )
+    mongodb_min_pool_size = _parse_int(
+        env.get("MONGODB_MIN_POOL_SIZE"), 1, "MONGODB_MIN_POOL_SIZE", minimum=0, maximum=100
+    )
+    if mongodb_min_pool_size > mongodb_max_pool_size:
+        raise ConfigError("MONGODB_MIN_POOL_SIZE cannot exceed MONGODB_MAX_POOL_SIZE.")
+
     db_connect_timeout_seconds = _parse_int(
-        env.get("DB_CONNECT_TIMEOUT_SECONDS"),
+        env.get("MONGODB_CONNECT_TIMEOUT_SECONDS") or env.get("DB_CONNECT_TIMEOUT_SECONDS"),
         5,
-        "DB_CONNECT_TIMEOUT_SECONDS",
+        "MONGODB_CONNECT_TIMEOUT_SECONDS",
         minimum=1,
         maximum=60,
+    )
+    mongodb_init_indexes = _parse_bool(
+        env.get("MONGODB_INIT_INDEXES"), True, "MONGODB_INIT_INDEXES"
     )
 
     log_level = env.get("LOG_LEVEL", "INFO").strip().upper()
@@ -249,10 +253,12 @@ def load_settings(
         app_version=app_version,
         api_prefix=api_prefix,
         secret_key=secret_key,
-        database_url=database_url,
-        db_pool_size=db_pool_size,
-        db_max_overflow=db_max_overflow,
+        mongodb_uri=mongodb_uri,
+        mongodb_db_name=mongodb_db_name,
+        mongodb_max_pool_size=mongodb_max_pool_size,
+        mongodb_min_pool_size=mongodb_min_pool_size,
         db_connect_timeout_seconds=db_connect_timeout_seconds,
+        mongodb_init_indexes=mongodb_init_indexes,
         log_level=log_level,
         log_format=log_format,
         cors_allowed_origins=cors_allowed_origins,

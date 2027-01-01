@@ -3,7 +3,13 @@
 from __future__ import annotations
 
 from flask import Flask, Response
-from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from pymongo.errors import (
+    ConnectionFailure,
+    DuplicateKeyError,
+    NetworkTimeout,
+    PyMongoError,
+    ServerSelectionTimeoutError,
+)
 from werkzeug.exceptions import HTTPException
 
 from src.common.errors import AppError
@@ -30,7 +36,7 @@ _HTTP_ERROR_CODES: dict[int, str] = {
 
 
 def register_error_handlers(app: Flask) -> None:
-    """Attach global error handlers for application, HTTP, DB, and unexpected errors."""
+    """Attach global error handlers for application, HTTP, MongoDB, and unexpected errors."""
 
     @app.errorhandler(AppError)
     def _handle_app_error(exc: AppError) -> tuple[Response, int]:
@@ -64,8 +70,22 @@ def register_error_handlers(app: Flask) -> None:
             status_code=status_code,
         )
 
-    @app.errorhandler(OperationalError)
-    def _handle_db_operational_error(exc: OperationalError) -> tuple[Response, int]:
+    @app.errorhandler(DuplicateKeyError)
+    def _handle_duplicate_key_error(exc: DuplicateKeyError) -> tuple[Response, int]:
+        logger.warning(
+            "Database unique constraint violation.",
+            extra={"error_type": type(exc).__name__},
+        )
+        return error_response(
+            code="CONFLICT",
+            message="A record with the same unique value already exists.",
+            status_code=409,
+        )
+
+    @app.errorhandler(ServerSelectionTimeoutError)
+    @app.errorhandler(ConnectionFailure)
+    @app.errorhandler(NetworkTimeout)
+    def _handle_db_operational_error(exc: PyMongoError) -> tuple[Response, int]:
         logger.error(
             "Database operational failure.",
             extra={"error_type": type(exc).__name__},
@@ -76,8 +96,8 @@ def register_error_handlers(app: Flask) -> None:
             status_code=503,
         )
 
-    @app.errorhandler(SQLAlchemyError)
-    def _handle_sqlalchemy_error(exc: SQLAlchemyError) -> tuple[Response, int]:
+    @app.errorhandler(PyMongoError)
+    def _handle_pymongo_error(exc: PyMongoError) -> tuple[Response, int]:
         logger.error(
             "Database error encountered.",
             extra={"error_type": type(exc).__name__},

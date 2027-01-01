@@ -3,40 +3,21 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from pathlib import Path
 from typing import Any
 
 import pytest
+from bson.decimal128 import Decimal128
 from flask import Flask
 from flask.testing import FlaskClient
-from flask_migrate import downgrade, upgrade
 
-from src.app import create_app
-from src.database import close_db_connections, db
+from src.database import COL_CUSTOMERS, COL_MEASUREMENT_VERSIONS, get_db
 from src.modules.auth.security import rate_limiter
 
 
 @pytest.fixture()
-def mod2_app() -> Generator[Flask, None, None]:
+def mod2_app(app: Flask) -> Generator[Flask, None, None]:
     rate_limiter.reset()
-    test_app = create_app(
-        config_overrides={
-            "APP_ENV": "testing",
-            "APP_DEBUG": "false",
-            "DATABASE_URL": "sqlite:///:memory:",
-            "LOG_LEVEL": "WARNING",
-            "LOG_FORMAT": "text",
-            "AUTH_RATE_LIMIT_MAX": "100",
-        },
-        load_dotenv_file=False,
-    )
-    with test_app.app_context():
-        db.create_all()
-    yield test_app
-    with test_app.app_context():
-        db.session.remove()
-        db.drop_all()
-    close_db_connections(test_app)
+    yield app
     rate_limiter.reset()
 
 
@@ -350,28 +331,40 @@ def test_rbac_permissions_and_cross_tenant_isolation(client: FlaskClient) -> Non
     assert client.get("/api/v1/customers", headers=hb).get_json()["data"]["total"] == 0
 
 
-def test_module2_migration_upgrade_and_downgrade(tmp_path: Path) -> None:
-    db_file = tmp_path / "mod2_mig.db"
-    mig_app = create_app(
-        config_overrides={
-            "APP_ENV": "testing",
-            "APP_DEBUG": "false",
-            "DATABASE_URL": f"sqlite:///{db_file.as_posix()}",
-            "LOG_LEVEL": "WARNING",
-        },
-        load_dotenv_file=False,
+def test_module2_mongodb_indexes_and_decimal128_storage(
+    mod2_app: Flask, client: FlaskClient
+) -> None:
+    mdb = get_db(mod2_app)
+    assert mdb[COL_CUSTOMERS].index_information()["uq_customers_tenant_code"]["unique"] is True
+    assert (
+        mdb[COL_MEASUREMENT_VERSIONS].index_information()["uq_measurement_versions_customer_ver"][
+            "unique"
+        ]
+        is True
     )
-    migrations_dir = str(Path(__file__).resolve().parents[2] / "migrations")
-    try:
-        with mig_app.app_context():
-            upgrade(directory=migrations_dir, revision="head")
-            tables = set(db.inspect(db.engine).get_table_names())
-            assert {"tenants", "customers", "measurement_versions"} <= tables
-            downgrade(directory=migrations_dir, revision="0001_module1_auth_tenant_audit")
-            after_down = set(db.inspect(db.engine).get_table_names())
-            assert "customers" not in after_down
-            assert "measurement_versions" not in after_down
-            assert "tenants" in after_down
-            upgrade(directory=migrations_dir, revision="head")
-    finally:
-        close_db_connections(mig_app)
+
+    owner = _register_shop(client, "dec@mod2.test", "Decimal Atelier")
+    headers = _hdr(owner["token"])
+    cid = client.post(
+        "/api/v1/customers",
+        headers=headers,
+        json={"name": "Decimal Client", "phone": "+91 91234 56789"},
+    ).get_json()["data"]["id"]
+    mv = client.post(
+        f"/api/v1/customers/{cid}/measurements",
+        headers=headers,
+        json={
+            "garmentCategory": "Kurta",
+            "unit": "in",
+            "chestBust": 38.25,
+            "waist": 32.5,
+            "length": 41.75,
+        },
+    ).get_json()["data"]
+
+    raw_doc = mdb[COL_MEASUREMENT_VERSIONS].find_one({"_id": mv["id"]})
+    assert raw_doc is not None
+    assert isinstance(raw_doc["chest_bust"], Decimal128)
+    assert isinstance(raw_doc["waist"], Decimal128)
+    assert isinstance(raw_doc["length"], Decimal128)
+    assert str(raw_doc["chest_bust"].to_decimal()) == "38.25"

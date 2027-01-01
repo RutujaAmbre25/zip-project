@@ -3,40 +3,21 @@
 from __future__ import annotations
 
 from collections.abc import Generator
-from pathlib import Path
 from typing import Any
 
 import pytest
+from bson.decimal128 import Decimal128
 from flask import Flask
 from flask.testing import FlaskClient
-from flask_migrate import downgrade, upgrade
 
-from src.app import create_app
-from src.database import close_db_connections, db
+from src.database import COL_ORDERS, get_db
 from src.modules.auth.security import rate_limiter
 
 
 @pytest.fixture()
-def mod3_app() -> Generator[Flask, None, None]:
+def mod3_app(app: Flask) -> Generator[Flask, None, None]:
     rate_limiter.reset()
-    test_app = create_app(
-        config_overrides={
-            "APP_ENV": "testing",
-            "APP_DEBUG": "false",
-            "DATABASE_URL": "sqlite:///:memory:",
-            "LOG_LEVEL": "WARNING",
-            "LOG_FORMAT": "text",
-            "AUTH_RATE_LIMIT_MAX": "100",
-        },
-        load_dotenv_file=False,
-    )
-    with test_app.app_context():
-        db.create_all()
-    yield test_app
-    with test_app.app_context():
-        db.session.remove()
-        db.drop_all()
-    close_db_connections(test_app)
+    yield app
     rate_limiter.reset()
 
 
@@ -404,32 +385,55 @@ def test_rbac_validation_and_cross_tenant_isolation(client: FlaskClient) -> None
     assert cross_assign.status_code == 400
 
 
-def test_module3_migration_upgrade_and_downgrade(tmp_path: Path) -> None:
-    db_file = tmp_path / "mod3_mig.db"
-    mig_app = create_app(
-        config_overrides={
-            "APP_ENV": "testing",
-            "APP_DEBUG": "false",
-            "DATABASE_URL": f"sqlite:///{db_file.as_posix()}",
-            "LOG_LEVEL": "WARNING",
+def test_module3_mongodb_partial_unique_index_search_and_decimal128(
+    mod3_app: Flask, client: FlaskClient
+) -> None:
+    mdb = get_db(mod3_app)
+    idx = mdb[COL_ORDERS].index_information()
+    assert idx["uq_orders_tenant_number"]["unique"] is True
+    assert idx["uq_orders_tenant_idempotency"]["unique"] is True
+    assert "partialFilterExpression" in idx["uq_orders_tenant_idempotency"]
+
+    owner = _register_shop(client, "mongo@mod3.test", "Mongo Atelier")
+    headers = _hdr(owner["token"])
+    cid, mv_id = _create_customer_with_v1(client, owner["token"], "Aria Khan", "+91 98111 00001")
+
+    # Multiple orders WITHOUT idempotency keys must both succeed (partial unique index).
+    o1 = client.post(
+        "/api/v1/orders",
+        headers=headers,
+        json={
+            "customerId": cid,
+            "measurementVersionId": mv_id,
+            "garmentCategory": "Velvet Blazer",
+            "orderDate": "2026-12-27",
+            "promisedDate": "2027-01-12",
+            "agreedPrice": 18500.5,
         },
-        load_dotenv_file=False,
     )
-    migrations_dir = str(Path(__file__).resolve().parents[2] / "migrations")
-    try:
-        with mig_app.app_context():
-            upgrade(directory=migrations_dir, revision="head")
-            tables = set(db.inspect(db.engine).get_table_names())
-            assert {
-                "orders",
-                "order_status_history",
-                "order_design_revisions",
-                "order_design_references",
-            } <= tables
-            downgrade(directory=migrations_dir, revision="0002_module2_customers_measurements")
-            remaining = set(db.inspect(db.engine).get_table_names())
-            assert "orders" not in remaining
-            assert "customers" in remaining
-            upgrade(directory=migrations_dir, revision="head")
-    finally:
-        close_db_connections(mig_app)
+    o2 = client.post(
+        "/api/v1/orders",
+        headers=headers,
+        json={
+            "customerId": cid,
+            "measurementVersionId": mv_id,
+            "garmentCategory": "Linen Shirt",
+            "orderDate": "2026-12-27",
+            "promisedDate": "2027-01-14",
+            "agreedPrice": 4200.25,
+        },
+    )
+    assert o1.status_code == 201
+    assert o2.status_code == 201
+
+    # Verify agreed_price stored as Decimal128 with embedded status_history
+    raw_o1 = mdb[COL_ORDERS].find_one({"_id": o1.get_json()["data"]["id"]})
+    assert raw_o1 is not None
+    assert isinstance(raw_o1["agreed_price"], Decimal128)
+    assert str(raw_o1["agreed_price"].to_decimal()) == "18500.50"
+    assert len(raw_o1["status_history"]) == 1
+
+    # Verify cross-collection search by customer name matches both orders
+    search_res = client.get("/api/v1/orders?search=Aria", headers=headers)
+    assert search_res.status_code == 200
+    assert search_res.get_json()["data"]["total"] == 2

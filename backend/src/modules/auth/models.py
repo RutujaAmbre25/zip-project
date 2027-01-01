@@ -1,205 +1,344 @@
-"""SQLAlchemy ORM models for Module 1: Tenants, Users, Memberships, Sessions, Invites, Audit."""
+"""MongoDB document models (dataclasses) for Module 1: Auth, Tenant, Staff, and Audit."""
 
 from __future__ import annotations
 
-import uuid
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import (
-    JSON,
-    Boolean,
-    DateTime,
-    ForeignKey,
-    Index,
-    Integer,
-    String,
-    Text,
-    UniqueConstraint,
-)
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from src.database import db
+from src.database.mongo import ensure_utc, new_id, utcnow
 
 
-def _new_id() -> str:
-    return str(uuid.uuid4())
-
-
-def _utcnow() -> datetime:
-    return datetime.now(UTC)
-
-
-class Tenant(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class Tenant:
     """Tailoring business / boutique tenant boundary."""
 
-    __tablename__ = "tenants"
+    name: str
+    slug: str
+    phone: str
+    id: str = field(default_factory=new_id)
+    subtitle: str = "Bespoke Atelier"
+    email: str = ""
+    address: str = ""
+    currency: str = "INR"
+    time_zone: str = "Asia/Kolkata"
+    default_unit: str = "in"
+    language: str = "en"
+    reminder_lead_days: int = 2
+    allow_overpayment: bool = False
+    status: str = "active"
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
-    subtitle: Mapped[str] = mapped_column(String(160), nullable=False, default="Bespoke Atelier")
-    slug: Mapped[str] = mapped_column(String(120), nullable=False, unique=True, index=True)
-    phone: Mapped[str] = mapped_column(String(40), nullable=False)
-    email: Mapped[str] = mapped_column(String(255), nullable=False, default="")
-    address: Mapped[str] = mapped_column(String(300), nullable=False, default="")
-    currency: Mapped[str] = mapped_column(String(8), nullable=False, default="INR")
-    time_zone: Mapped[str] = mapped_column(String(64), nullable=False, default="Asia/Kolkata")
-    default_unit: Mapped[str] = mapped_column(String(4), nullable=False, default="in")
-    language: Mapped[str] = mapped_column(String(8), nullable=False, default="en")
-    reminder_lead_days: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
-    allow_overpayment: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
-    )
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> Tenant:
+        return cls(
+            id=str(doc["_id"]),
+            name=str(doc["name"]),
+            subtitle=str(doc.get("subtitle", "Bespoke Atelier")),
+            slug=str(doc["slug"]),
+            phone=str(doc["phone"]),
+            email=str(doc.get("email", "")),
+            address=str(doc.get("address", "")),
+            currency=str(doc.get("currency", "INR")),
+            time_zone=str(doc.get("time_zone", "Asia/Kolkata")),
+            default_unit=str(doc.get("default_unit", "in")),
+            language=str(doc.get("language", "en")),
+            reminder_lead_days=int(doc.get("reminder_lead_days", 2)),
+            allow_overpayment=bool(doc.get("allow_overpayment", False)),
+            status=str(doc.get("status", "active")),
+            created_at=ensure_utc(doc["created_at"]),
+            updated_at=ensure_utc(doc["updated_at"]),
+        )
 
-    memberships: Mapped[list[TenantMembership]] = relationship(
-        back_populates="tenant", cascade="all, delete-orphan"
-    )
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "name": self.name,
+            "subtitle": self.subtitle,
+            "slug": self.slug,
+            "phone": self.phone,
+            "email": self.email,
+            "address": self.address,
+            "currency": self.currency,
+            "time_zone": self.time_zone,
+            "default_unit": self.default_unit,
+            "language": self.language,
+            "reminder_lead_days": int(self.reminder_lead_days),
+            "allow_overpayment": bool(self.allow_overpayment),
+            "status": self.status,
+            "created_at": ensure_utc(self.created_at),
+            "updated_at": ensure_utc(self.updated_at),
+        }
 
 
-class User(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class User:
     """Authenticated user account."""
 
-    __tablename__ = "users"
+    email: str
+    full_name: str
+    password_hash: str
+    id: str = field(default_factory=new_id)
+    is_active: bool = True
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
-    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
-    )
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> User:
+        return cls(
+            id=str(doc["_id"]),
+            email=str(doc["email"]),
+            full_name=str(doc["full_name"]),
+            password_hash=str(doc["password_hash"]),
+            is_active=bool(doc.get("is_active", True)),
+            created_at=ensure_utc(doc["created_at"]),
+            updated_at=ensure_utc(doc["updated_at"]),
+        )
 
-    memberships: Mapped[list[TenantMembership]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "email": self.email,
+            "full_name": self.full_name,
+            "password_hash": self.password_hash,
+            "is_active": bool(self.is_active),
+            "created_at": ensure_utc(self.created_at),
+            "updated_at": ensure_utc(self.updated_at),
+        }
 
 
-class TenantMembership(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class TenantMembership:
     """Associates a user with a tailoring tenant and assigns their role."""
 
-    __tablename__ = "tenant_memberships"
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "user_id", name="uq_tenant_memberships_tenant_user"),
-        Index("ix_tenant_memberships_tenant_status", "tenant_id", "status"),
-    )
+    tenant_id: str
+    user_id: str
+    role: str
+    id: str = field(default_factory=new_id)
+    title: str = "Staff Member"
+    specialty: str = ""
+    status: str = "active"
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    role: Mapped[str] = mapped_column(String(24), nullable=False)
-    title: Mapped[str] = mapped_column(String(120), nullable=False, default="Staff Member")
-    specialty: Mapped[str] = mapped_column(String(160), nullable=False, default="")
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
-    )
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> TenantMembership:
+        return cls(
+            id=str(doc["_id"]),
+            tenant_id=str(doc["tenant_id"]),
+            user_id=str(doc["user_id"]),
+            role=str(doc["role"]),
+            title=str(doc.get("title", "Staff Member")),
+            specialty=str(doc.get("specialty", "")),
+            status=str(doc.get("status", "active")),
+            created_at=ensure_utc(doc["created_at"]),
+            updated_at=ensure_utc(doc["updated_at"]),
+        )
 
-    tenant: Mapped[Tenant] = relationship(back_populates="memberships")
-    user: Mapped[User] = relationship(back_populates="memberships")
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "tenant_id": self.tenant_id,
+            "user_id": self.user_id,
+            "role": self.role,
+            "title": self.title,
+            "specialty": self.specialty,
+            "status": self.status,
+            "created_at": ensure_utc(self.created_at),
+            "updated_at": ensure_utc(self.updated_at),
+        }
 
 
-class UserSession(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class UserSession:
     """Server-side session record storing only the SHA-256 hash of the session token."""
 
-    __tablename__ = "user_sessions"
-    __table_args__ = (Index("ix_user_sessions_tenant_user", "tenant_id", "user_id"),)
+    token_hash: str
+    user_id: str
+    tenant_id: str
+    membership_id: str
+    expires_at: datetime
+    id: str = field(default_factory=new_id)
+    revoked_at: datetime | None = None
+    ip_address: str | None = None
+    user_agent: str | None = None
+    created_at: datetime = field(default_factory=utcnow)
+    last_seen_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
-    user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    membership_id: Mapped[str] = mapped_column(
-        String(36),
-        ForeignKey("tenant_memberships.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> UserSession:
+        revoked = doc.get("revoked_at")
+        return cls(
+            id=str(doc["_id"]),
+            token_hash=str(doc["token_hash"]),
+            user_id=str(doc["user_id"]),
+            tenant_id=str(doc["tenant_id"]),
+            membership_id=str(doc["membership_id"]),
+            expires_at=ensure_utc(doc["expires_at"]),
+            revoked_at=ensure_utc(revoked) if revoked is not None else None,
+            ip_address=doc.get("ip_address"),
+            user_agent=doc.get("user_agent"),
+            created_at=ensure_utc(doc["created_at"]),
+            last_seen_at=ensure_utc(doc["last_seen_at"]),
+        )
 
-    user: Mapped[User] = relationship()
-    tenant: Mapped[Tenant] = relationship()
-    membership: Mapped[TenantMembership] = relationship()
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "token_hash": self.token_hash,
+            "user_id": self.user_id,
+            "tenant_id": self.tenant_id,
+            "membership_id": self.membership_id,
+            "expires_at": ensure_utc(self.expires_at),
+            "revoked_at": ensure_utc(self.revoked_at) if self.revoked_at is not None else None,
+            "ip_address": self.ip_address,
+            "user_agent": self.user_agent,
+            "created_at": ensure_utc(self.created_at),
+            "last_seen_at": ensure_utc(self.last_seen_at),
+        }
 
 
-class StaffInvitation(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class StaffInvitation:
     """Single-use staff invitation storing only the SHA-256 hash of the invitation token."""
 
-    __tablename__ = "staff_invitations"
-    __table_args__ = (Index("ix_staff_invitations_tenant_email", "tenant_id", "email"),)
+    tenant_id: str
+    email: str
+    full_name: str
+    role: str
+    token_hash: str
+    expires_at: datetime
+    id: str = field(default_factory=new_id)
+    title: str = "Staff Member"
+    specialty: str = ""
+    invited_by_user_id: str | None = None
+    accepted_at: datetime | None = None
+    revoked_at: datetime | None = None
+    created_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
-    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    title: Mapped[str] = mapped_column(String(120), nullable=False, default="Staff Member")
-    specialty: Mapped[str] = mapped_column(String(160), nullable=False, default="")
-    role: Mapped[str] = mapped_column(String(24), nullable=False)
-    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
-    invited_by_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> StaffInvitation:
+        accepted = doc.get("accepted_at")
+        revoked = doc.get("revoked_at")
+        return cls(
+            id=str(doc["_id"]),
+            tenant_id=str(doc["tenant_id"]),
+            email=str(doc["email"]),
+            full_name=str(doc["full_name"]),
+            title=str(doc.get("title", "Staff Member")),
+            specialty=str(doc.get("specialty", "")),
+            role=str(doc["role"]),
+            token_hash=str(doc["token_hash"]),
+            invited_by_user_id=doc.get("invited_by_user_id"),
+            expires_at=ensure_utc(doc["expires_at"]),
+            accepted_at=ensure_utc(accepted) if accepted is not None else None,
+            revoked_at=ensure_utc(revoked) if revoked is not None else None,
+            created_at=ensure_utc(doc["created_at"]),
+        )
+
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "tenant_id": self.tenant_id,
+            "email": self.email,
+            "full_name": self.full_name,
+            "title": self.title,
+            "specialty": self.specialty,
+            "role": self.role,
+            "token_hash": self.token_hash,
+            "invited_by_user_id": self.invited_by_user_id,
+            "expires_at": ensure_utc(self.expires_at),
+            "accepted_at": ensure_utc(self.accepted_at) if self.accepted_at is not None else None,
+            "revoked_at": ensure_utc(self.revoked_at) if self.revoked_at is not None else None,
+            "created_at": ensure_utc(self.created_at),
+        }
 
 
-class PasswordResetToken(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class PasswordResetToken:
     """Single-use password recovery token storing only its SHA-256 hash."""
 
-    __tablename__ = "password_reset_tokens"
+    user_id: str
+    token_hash: str
+    expires_at: datetime
+    id: str = field(default_factory=new_id)
+    used_at: datetime | None = None
+    created_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
-    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> PasswordResetToken:
+        used = doc.get("used_at")
+        return cls(
+            id=str(doc["_id"]),
+            user_id=str(doc["user_id"]),
+            token_hash=str(doc["token_hash"]),
+            expires_at=ensure_utc(doc["expires_at"]),
+            used_at=ensure_utc(used) if used is not None else None,
+            created_at=ensure_utc(doc["created_at"]),
+        )
+
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "user_id": self.user_id,
+            "token_hash": self.token_hash,
+            "expires_at": ensure_utc(self.expires_at),
+            "used_at": ensure_utc(self.used_at) if self.used_at is not None else None,
+            "created_at": ensure_utc(self.created_at),
+        }
 
 
-class AuditEvent(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class AuditEvent:
     """Tenant-scoped immutable audit trail for security and operational events."""
 
-    __tablename__ = "audit_events"
-    __table_args__ = (Index("ix_audit_events_tenant_created", "tenant_id", "created_at"),)
+    tenant_id: str
+    actor_name: str
+    actor_role: str
+    action: str
+    target: str
+    summary: str
+    id: str = field(default_factory=new_id)
+    actor_user_id: str | None = None
+    category: str = "admin"
+    metadata_json: dict[str, Any] | None = None
+    ip_address: str | None = None
+    request_id: str | None = None
+    created_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    actor_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    actor_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    actor_role: Mapped[str] = mapped_column(String(24), nullable=False)
-    action: Mapped[str] = mapped_column(String(80), nullable=False)
-    category: Mapped[str] = mapped_column(String(32), nullable=False, default="admin")
-    target: Mapped[str] = mapped_column(String(160), nullable=False)
-    summary: Mapped[str] = mapped_column(Text, nullable=False)
-    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
-    ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> AuditEvent:
+        meta = doc.get("metadata")
+        return cls(
+            id=str(doc["_id"]),
+            tenant_id=str(doc["tenant_id"]),
+            actor_user_id=doc.get("actor_user_id"),
+            actor_name=str(doc["actor_name"]),
+            actor_role=str(doc["actor_role"]),
+            action=str(doc["action"]),
+            category=str(doc.get("category", "admin")),
+            target=str(doc["target"]),
+            summary=str(doc["summary"]),
+            metadata_json=meta if isinstance(meta, dict) else None,
+            ip_address=doc.get("ip_address"),
+            request_id=doc.get("request_id"),
+            created_at=ensure_utc(doc["created_at"]),
+        )
+
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "tenant_id": self.tenant_id,
+            "actor_user_id": self.actor_user_id,
+            "actor_name": self.actor_name,
+            "actor_role": self.actor_role,
+            "action": self.action,
+            "category": self.category,
+            "target": self.target,
+            "summary": self.summary,
+            "metadata": self.metadata_json,
+            "ip_address": self.ip_address,
+            "request_id": self.request_id,
+            "created_at": ensure_utc(self.created_at),
+        }

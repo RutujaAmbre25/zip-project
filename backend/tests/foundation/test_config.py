@@ -1,4 +1,4 @@
-"""Tests for centralized runtime configuration loading and validation."""
+"""Tests for centralized runtime configuration loading and validation (MongoDB)."""
 
 from __future__ import annotations
 
@@ -16,9 +16,13 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "APP_VERSION",
         "API_PREFIX",
         "SECRET_KEY",
-        "DATABASE_URL",
-        "DB_POOL_SIZE",
-        "DB_MAX_OVERFLOW",
+        "MONGODB_URI",
+        "MONGO_URI",
+        "MONGODB_DB_NAME",
+        "MONGODB_MAX_POOL_SIZE",
+        "MONGODB_MIN_POOL_SIZE",
+        "MONGODB_CONNECT_TIMEOUT_SECONDS",
+        "MONGODB_INIT_INDEXES",
         "DB_CONNECT_TIMEOUT_SECONDS",
         "LOG_LEVEL",
         "LOG_FORMAT",
@@ -28,28 +32,36 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(key, raising=False)
 
 
-def test_missing_database_url_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_missing_mongodb_uri_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     _clean_env(monkeypatch)
-    with pytest.raises(ConfigError, match="DATABASE_URL is required"):
+    with pytest.raises(ConfigError, match="MONGODB_URI is required"):
         load_settings(load_dotenv_file=False)
 
 
-def test_postgresql_scheme_normalized_to_psycopg(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_mongodb_uri_and_legacy_alias_supported(monkeypatch: pytest.MonkeyPatch) -> None:
     _clean_env(monkeypatch)
     settings = load_settings(
-        overrides={"DATABASE_URL": "postgresql://user:pass@localhost:5432/stitchease"},
+        overrides={"MONGODB_URI": "mongodb://localhost:27017/my_atelier"},
         load_dotenv_file=False,
     )
-    assert settings.database_url == "postgresql+psycopg://user:pass@localhost:5432/stitchease"
+    assert settings.mongodb_uri == "mongodb://localhost:27017/my_atelier"
+    assert settings.mongodb_db_name == "my_atelier"
     assert settings.api_prefix == "/api/v1"
     assert settings.port == 5000
 
+    alias_settings = load_settings(
+        overrides={"MONGO_URI": "mongodb+srv://user:pass@cluster.mongodb.net/"},
+        load_dotenv_file=False,
+    )
+    assert alias_settings.mongodb_uri == "mongodb+srv://user:pass@cluster.mongodb.net/"
+    assert alias_settings.mongodb_db_name == "stitchease"
 
-def test_unsupported_database_scheme_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+
+def test_unsupported_mongodb_scheme_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     _clean_env(monkeypatch)
-    with pytest.raises(ConfigError, match="Unsupported DATABASE_URL scheme"):
+    with pytest.raises(ConfigError, match="Unsupported MONGODB_URI scheme"):
         load_settings(
-            overrides={"DATABASE_URL": "mysql://user:pass@localhost:3306/db"},
+            overrides={"MONGODB_URI": "postgresql://user:pass@localhost:5432/db"},
             load_dotenv_file=False,
         )
 
@@ -62,13 +74,13 @@ def test_production_rejects_placeholder_secret(monkeypatch: pytest.MonkeyPatch) 
                 "APP_ENV": "production",
                 "APP_DEBUG": "false",
                 "SECRET_KEY": "change-me",
-                "DATABASE_URL": "postgresql+psycopg://user:pass@db:5432/prod",
+                "MONGODB_URI": "mongodb+srv://user:pass@cluster.mongodb.net/prod",
             },
             load_dotenv_file=False,
         )
 
 
-def test_production_rejects_debug_and_sqlite(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_production_rejects_debug_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
     _clean_env(monkeypatch)
     with pytest.raises(ConfigError, match="APP_DEBUG"):
         load_settings(
@@ -76,18 +88,7 @@ def test_production_rejects_debug_and_sqlite(monkeypatch: pytest.MonkeyPatch) ->
                 "APP_ENV": "production",
                 "APP_DEBUG": "true",
                 "SECRET_KEY": "a-very-strong-production-secret-value",
-                "DATABASE_URL": "postgresql+psycopg://user:pass@db:5432/prod",
-            },
-            load_dotenv_file=False,
-        )
-
-    with pytest.raises(ConfigError, match="SQLite"):
-        load_settings(
-            overrides={
-                "APP_ENV": "production",
-                "APP_DEBUG": "false",
-                "SECRET_KEY": "a-very-strong-production-secret-value",
-                "DATABASE_URL": "sqlite:///:memory:",
+                "MONGODB_URI": "mongodb+srv://user:pass@cluster.mongodb.net/prod",
             },
             load_dotenv_file=False,
         )
@@ -99,7 +100,7 @@ def test_production_defaults_to_json_logs(monkeypatch: pytest.MonkeyPatch) -> No
         overrides={
             "APP_ENV": "production",
             "SECRET_KEY": "a-very-strong-production-secret-value",
-            "DATABASE_URL": "postgresql+psycopg://user:pass@db:5432/prod",
+            "MONGODB_URI": "mongodb+srv://user:pass@cluster.mongodb.net/prod",
         },
         load_dotenv_file=False,
     )
@@ -107,9 +108,9 @@ def test_production_defaults_to_json_logs(monkeypatch: pytest.MonkeyPatch) -> No
     assert settings.log_format == "json"
 
 
-def test_invalid_port_prefix_and_log_level_raise(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_invalid_port_prefix_pool_and_log_level_raise(monkeypatch: pytest.MonkeyPatch) -> None:
     _clean_env(monkeypatch)
-    base = {"DATABASE_URL": "sqlite:///:memory:"}
+    base = {"MONGODB_URI": "mongodb://localhost:27017/stitchease"}
 
     with pytest.raises(ConfigError, match="APP_PORT"):
         load_settings(overrides={**base, "APP_PORT": "99999"}, load_dotenv_file=False)
@@ -119,3 +120,9 @@ def test_invalid_port_prefix_and_log_level_raise(monkeypatch: pytest.MonkeyPatch
 
     with pytest.raises(ConfigError, match="LOG_LEVEL"):
         load_settings(overrides={**base, "LOG_LEVEL": "VERBOSE"}, load_dotenv_file=False)
+
+    with pytest.raises(ConfigError, match="MONGODB_MIN_POOL_SIZE"):
+        load_settings(
+            overrides={**base, "MONGODB_MIN_POOL_SIZE": "10", "MONGODB_MAX_POOL_SIZE": "5"},
+            load_dotenv_file=False,
+        )

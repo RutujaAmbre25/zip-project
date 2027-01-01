@@ -1,119 +1,146 @@
-"""SQLAlchemy ORM models for Module 2: Customers and Versioned Measurements."""
+"""MongoDB document models (dataclasses) for Module 2: Customers and Versioned Measurements."""
 
 from __future__ import annotations
 
-import uuid
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import (
-    Boolean,
-    DateTime,
-    ForeignKey,
-    Index,
-    Integer,
-    Numeric,
-    String,
-    Text,
-    UniqueConstraint,
-)
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from src.database import db
+from src.database.mongo import ensure_utc, from_decimal128, new_id, to_decimal128, today_iso, utcnow
 
 
-def _new_id() -> str:
-    return str(uuid.uuid4())
-
-
-def _utcnow() -> datetime:
-    return datetime.now(UTC)
-
-
-def _today_iso() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%d")
-
-
-class Customer(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class Customer:
     """Tenant-scoped tailoring customer profile."""
 
-    __tablename__ = "customers"
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "customer_code", name="uq_customers_tenant_code"),
-        Index("ix_customers_tenant_archived", "tenant_id", "is_archived"),
-        Index("ix_customers_tenant_phone_norm", "tenant_id", "phone_normalized"),
-        Index("ix_customers_tenant_name", "tenant_id", "name"),
-    )
+    tenant_id: str
+    customer_code: str
+    name: str
+    phone: str
+    phone_normalized: str
+    id: str = field(default_factory=new_id)
+    email: str = ""
+    address: str = ""
+    tier: str = "Standard"
+    notes: str = ""
+    is_archived: bool = False
+    last_visit_date: str = field(default_factory=today_iso)
+    created_by_user_id: str | None = None
+    created_at: datetime = field(default_factory=utcnow)
+    updated_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    customer_code: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
-    phone: Mapped[str] = mapped_column(String(40), nullable=False)
-    phone_normalized: Mapped[str] = mapped_column(String(32), nullable=False)
-    email: Mapped[str] = mapped_column(String(255), nullable=False, default="")
-    address: Mapped[str] = mapped_column(String(300), nullable=False, default="")
-    tier: Mapped[str] = mapped_column(String(16), nullable=False, default="Standard")
-    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    last_visit_date: Mapped[str] = mapped_column(String(10), nullable=False, default=_today_iso)
-    created_by_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
-    )
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> Customer:
+        return cls(
+            id=str(doc["_id"]),
+            tenant_id=str(doc["tenant_id"]),
+            customer_code=str(doc["customer_code"]),
+            name=str(doc["name"]),
+            phone=str(doc["phone"]),
+            phone_normalized=str(doc["phone_normalized"]),
+            email=str(doc.get("email", "")),
+            address=str(doc.get("address", "")),
+            tier=str(doc.get("tier", "Standard")),
+            notes=str(doc.get("notes", "")),
+            is_archived=bool(doc.get("is_archived", False)),
+            last_visit_date=str(doc.get("last_visit_date", today_iso())),
+            created_by_user_id=doc.get("created_by_user_id"),
+            created_at=ensure_utc(doc["created_at"]),
+            updated_at=ensure_utc(doc["updated_at"]),
+        )
 
-    measurements: Mapped[list[MeasurementVersion]] = relationship(
-        back_populates="customer",
-        cascade="all, delete-orphan",
-        order_by="MeasurementVersion.version_number.desc()",
-    )
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "tenant_id": self.tenant_id,
+            "customer_code": self.customer_code,
+            "name": self.name,
+            "phone": self.phone,
+            "phone_normalized": self.phone_normalized,
+            "email": self.email,
+            "address": self.address,
+            "tier": self.tier,
+            "notes": self.notes,
+            "is_archived": bool(self.is_archived),
+            "last_visit_date": self.last_visit_date,
+            "created_by_user_id": self.created_by_user_id,
+            "created_at": ensure_utc(self.created_at),
+            "updated_at": ensure_utc(self.updated_at),
+        }
 
 
-class MeasurementVersion(db.Model):  # type: ignore[name-defined]
+@dataclass(slots=True)
+class MeasurementVersion:
     """Immutable dated measurement snapshot belonging to a customer and tenant."""
 
-    __tablename__ = "measurement_versions"
-    __table_args__ = (
-        UniqueConstraint(
-            "customer_id", "version_number", name="uq_measurement_versions_customer_ver"
-        ),
-        Index(
-            "ix_measurement_versions_tenant_customer_ver",
-            "tenant_id",
-            "customer_id",
-            "version_number",
-        ),
-    )
+    tenant_id: str
+    customer_id: str
+    version_number: int
+    version_label: str
+    garment_category: str
+    unit: str
+    chest_bust: Decimal
+    waist: Decimal
+    length: Decimal
+    recorded_by_name: str
+    id: str = field(default_factory=new_id)
+    recorded_date: str = field(default_factory=today_iso)
+    session_label: str = "Fit Session"
+    shoulder: Decimal | None = None
+    sleeve: Decimal | None = None
+    hip: Decimal | None = None
+    fit_notes: str = ""
+    recorded_by_user_id: str | None = None
+    created_at: datetime = field(default_factory=utcnow)
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
-    tenant_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    customer_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("customers.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    version_label: Mapped[str] = mapped_column(String(16), nullable=False)
-    recorded_date: Mapped[str] = mapped_column(String(10), nullable=False, default=_today_iso)
-    session_label: Mapped[str] = mapped_column(String(120), nullable=False, default="Fit Session")
-    garment_category: Mapped[str] = mapped_column(String(120), nullable=False)
-    unit: Mapped[str] = mapped_column(String(4), nullable=False)
-    chest_bust: Mapped[Decimal] = mapped_column(Numeric(7, 2), nullable=False)
-    waist: Mapped[Decimal] = mapped_column(Numeric(7, 2), nullable=False)
-    length: Mapped[Decimal] = mapped_column(Numeric(7, 2), nullable=False)
-    shoulder: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
-    sleeve: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
-    hip: Mapped[Decimal | None] = mapped_column(Numeric(7, 2), nullable=True)
-    fit_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    recorded_by_user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    recorded_by_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    @classmethod
+    def from_doc(cls, doc: dict[str, Any]) -> MeasurementVersion:
+        chest = from_decimal128(doc["chest_bust"])
+        waist = from_decimal128(doc["waist"])
+        length = from_decimal128(doc["length"])
+        assert chest is not None and waist is not None and length is not None
+        return cls(
+            id=str(doc["_id"]),
+            tenant_id=str(doc["tenant_id"]),
+            customer_id=str(doc["customer_id"]),
+            version_number=int(doc["version_number"]),
+            version_label=str(doc["version_label"]),
+            recorded_date=str(doc.get("recorded_date", today_iso())),
+            session_label=str(doc.get("session_label", "Fit Session")),
+            garment_category=str(doc["garment_category"]),
+            unit=str(doc["unit"]),
+            chest_bust=chest,
+            waist=waist,
+            length=length,
+            shoulder=from_decimal128(doc.get("shoulder")),
+            sleeve=from_decimal128(doc.get("sleeve")),
+            hip=from_decimal128(doc.get("hip")),
+            fit_notes=str(doc.get("fit_notes", "")),
+            recorded_by_user_id=doc.get("recorded_by_user_id"),
+            recorded_by_name=str(doc["recorded_by_name"]),
+            created_at=ensure_utc(doc["created_at"]),
+        )
 
-    customer: Mapped[Customer] = relationship(back_populates="measurements")
+    def to_doc(self) -> dict[str, Any]:
+        return {
+            "_id": self.id,
+            "tenant_id": self.tenant_id,
+            "customer_id": self.customer_id,
+            "version_number": int(self.version_number),
+            "version_label": self.version_label,
+            "recorded_date": self.recorded_date,
+            "session_label": self.session_label,
+            "garment_category": self.garment_category,
+            "unit": self.unit,
+            "chest_bust": to_decimal128(self.chest_bust),
+            "waist": to_decimal128(self.waist),
+            "length": to_decimal128(self.length),
+            "shoulder": to_decimal128(self.shoulder),
+            "sleeve": to_decimal128(self.sleeve),
+            "hip": to_decimal128(self.hip),
+            "fit_notes": self.fit_notes,
+            "recorded_by_user_id": self.recorded_by_user_id,
+            "recorded_by_name": self.recorded_by_name,
+            "created_at": ensure_utc(self.created_at),
+        }

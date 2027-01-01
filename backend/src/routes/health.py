@@ -27,7 +27,7 @@ def liveness() -> tuple[Response, int]:
 
 @health_bp.get("/health/ready")
 def readiness() -> tuple[Response, int]:
-    """Report application readiness, including PostgreSQL connectivity."""
+    """Report application readiness, including MongoDB connectivity."""
     settings: Settings = current_app.config["SETTINGS"]
     db_ok, db_error = check_db_connection()
 

@@ -1,0 +1,3 @@
+# Optional dependencies used only for PostgreSQL -> MongoDB backup, migration, and validation scripts
+-r requirements.txt
+psycopg[binary]>=3.2,<4.0
