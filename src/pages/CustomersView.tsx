@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Archive,
   BadgeCheck,
   MapPin,
   Plus,
+  RefreshCw,
   RotateCcw,
   Ruler,
   Search,
@@ -11,32 +13,30 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import {
+  CUSTOMERS_CHANGED_EVENT,
+  CustomerDto,
+  customersApi,
+} from '../api/customers';
+import { ApiError } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useAtelier } from '../context/AtelierContext';
 import { MeasurementUnit } from '../types/atelier';
-import { Avatar, Modal, StageLabel } from '../components/ui/Common';
+import { Modal } from '../components/ui/Common';
 
 export const CustomersView: React.FC = () => {
-  const {
-    customers,
-    orders,
-    getCustomerBalance,
-    getCustomerOrderCount,
-    formatCurrency,
-    setNewCustomerModalOpen,
-    addMeasurementVersion,
-    updateCustomer,
-    toggleArchiveCustomer,
-    setSelectedOrderIdForDrawer,
-    canPerform,
-    settings,
-    t,
-  } = useAtelier();
+  const { setNewCustomerModalOpen, settings, t } = useAtelier();
+  const { hasPermission } = useAuth();
+  const canManageCustomers = hasPermission('manage_customers');
 
-  const [filterTab, setFilterTab] = useState<'all' | 'vip' | 'active' | 'archived'>('all');
+  const [customers, setCustomers] = useState<CustomerDto[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [listError, setListError] = useState<string | null>(null);
+
+  const [filterTab, setFilterTab] = useState<'all' | 'vip' | 'archived'>('all');
   const [search, setSearch] = useState('');
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(
-    customers[0]?.id || null
-  );
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [displayUnit, setDisplayUnit] = useState<MeasurementUnit>(settings.defaultUnit);
 
   // New measurement modal state
@@ -49,8 +49,11 @@ export const CustomersView: React.FC = () => {
   const [length, setLength] = useState('');
   const [shoulder, setShoulder] = useState('');
   const [sleeve, setSleeve] = useState('');
+  const [hip, setHip] = useState('');
   const [fitNotes, setFitNotes] = useState('');
+  const [measSubmitting, setMeasSubmitting] = useState(false);
   const [measError, setMeasError] = useState<string | null>(null);
+  const [measFieldErrors, setMeasFieldErrors] = useState<Record<string, string>>({});
 
   // Edit profile modal state
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -59,42 +62,68 @@ export const CustomersView: React.FC = () => {
   const [editEmail, setEditEmail] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [editTier, setEditTier] = useState<'VIP' | 'Standard'>('Standard');
+  const [editNotes, setEditNotes] = useState('');
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
 
-  const filteredCustomers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return customers.filter((c) => {
-      if (filterTab === 'archived') {
-        if (!c.archived) return false;
-      } else {
-        if (c.archived) return false;
-        if (filterTab === 'vip' && c.tier !== 'VIP') return false;
-        if (filterTab === 'active') {
-          const hasActiveOrder = orders.some(
-            (o) => o.customerId === c.id && o.stage !== 'Delivered' && o.stage !== 'Cancelled'
-          );
-          if (!hasActiveOrder) return false;
-        }
+  // Action error banner inside detail panel
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDisplayUnit(settings.defaultUnit);
+    setMeasUnit(settings.defaultUnit);
+  }, [settings.defaultUnit]);
+
+  const loadCustomers = useCallback(
+    async (query: string, tab: 'all' | 'vip' | 'archived', selectId?: string) => {
+      setLoading(true);
+      setListError(null);
+      try {
+        const res = await customersApi.list({
+          search: query.trim() || undefined,
+          status: tab === 'archived' ? 'archived' : 'active',
+          tier: tab === 'vip' ? 'VIP' : '',
+          limit: 100,
+        });
+        setCustomers(res.customers);
+        setTotal(res.total);
+        setSelectedCustomerId((prev) => {
+          if (selectId) return selectId;
+          if (prev && res.customers.some((c) => c.id === prev)) return prev;
+          return res.customers[0]?.id || null;
+        });
+      } catch (err) {
+        setListError(
+          err instanceof ApiError ? err.message : 'Unable to load customer records from server.'
+        );
+      } finally {
+        setLoading(false);
       }
-      if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.phone.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
-        c.tier.toLowerCase().includes(q)
-      );
-    });
-  }, [customers, orders, filterTab, search]);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadCustomers(search, filterTab);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search, filterTab, loadCustomers]);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const custom = event as CustomEvent<{ customerId?: string }>;
+      void loadCustomers(search, filterTab, custom.detail?.customerId);
+    };
+    window.addEventListener(CUSTOMERS_CHANGED_EVENT, handler);
+    return () => window.removeEventListener(CUSTOMERS_CHANGED_EVENT, handler);
+  }, [search, filterTab, loadCustomers]);
 
   const selectedCustomer = customers.find((c) => c.id === selectedCustomerId) || null;
-  const linkedOrders = useMemo(() => {
-    if (!selectedCustomer) return [];
-    return orders
-      .filter((o) => o.customerId === selectedCustomer.id)
-      .sort((a, b) => b.orderDate.localeCompare(a.orderDate));
-  }, [orders, selectedCustomer]);
+  const measurements = selectedCustomer?.measurements || [];
 
   const formatMeasurementValue = (val: number, storedUnit: MeasurementUnit) => {
-    if (storedUnit === displayUnit) return `${val.toFixed(1)} ${storedUnit}`;
+    if (storedUnit === displayUnit) return `${val.toFixed(2).replace(/\.00$/, '.0')} ${storedUnit}`;
     const converted = storedUnit === 'in' ? val * 2.54 : val / 2.54;
     return `${converted.toFixed(1)} ${displayUnit} (orig ${val} ${storedUnit})`;
   };
@@ -106,35 +135,87 @@ export const CustomersView: React.FC = () => {
     setEditEmail(selectedCustomer.email);
     setEditAddress(selectedCustomer.address);
     setEditTier(selectedCustomer.tier);
+    setEditNotes(selectedCustomer.notes || '');
+    setEditError(null);
     setEditModalOpen(true);
   };
 
-  const handleSaveMeasurement = (e: React.FormEvent) => {
+  const handleSaveMeasurement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCustomer) return;
+    setMeasSubmitting(true);
     setMeasError(null);
-    const res = addMeasurementVersion(selectedCustomer.id, {
-      garmentCategory,
-      sessionLabel,
-      unit: measUnit,
-      chestBust: Number(chestBust),
-      waist: Number(waist),
-      length: Number(length),
-      shoulder: shoulder ? Number(shoulder) : undefined,
-      sleeve: sleeve ? Number(sleeve) : undefined,
-      fitNotes,
-    });
-    if (!res.ok) {
-      setMeasError(res.error || 'Please check required measurement values.');
-      return;
+    setMeasFieldErrors({});
+    try {
+      await customersApi.createMeasurement(selectedCustomer.id, {
+        garmentCategory: garmentCategory.trim(),
+        sessionLabel: sessionLabel.trim() || undefined,
+        unit: measUnit,
+        chestBust: Number(chestBust),
+        waist: Number(waist),
+        length: Number(length),
+        shoulder: shoulder ? Number(shoulder) : null,
+        sleeve: sleeve ? Number(sleeve) : null,
+        hip: hip ? Number(hip) : null,
+        fitNotes: fitNotes.trim() || undefined,
+      });
+      setChestBust('');
+      setWaist('');
+      setLength('');
+      setShoulder('');
+      setSleeve('');
+      setHip('');
+      setFitNotes('');
+      setMeasModalOpen(false);
+      await loadCustomers(search, filterTab, selectedCustomer.id);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setMeasError(err.message);
+        setMeasFieldErrors(err.getFieldErrors());
+      } else {
+        setMeasError('Could not save measurement version.');
+      }
+    } finally {
+      setMeasSubmitting(false);
     }
-    setChestBust('');
-    setWaist('');
-    setLength('');
-    setShoulder('');
-    setSleeve('');
-    setFitNotes('');
-    setMeasModalOpen(false);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCustomer) return;
+    setEditSubmitting(true);
+    setEditError(null);
+    try {
+      await customersApi.update(selectedCustomer.id, {
+        name: editName.trim(),
+        phone: editPhone.trim(),
+        email: editEmail.trim(),
+        address: editAddress.trim(),
+        tier: editTier,
+        notes: editNotes.trim(),
+      });
+      setEditModalOpen(false);
+      await loadCustomers(search, filterTab, selectedCustomer.id);
+    } catch (err) {
+      setEditError(err instanceof ApiError ? err.message : 'Could not update customer profile.');
+    } finally {
+      setEditSubmitting(false);
+    }
+  };
+
+  const handleToggleArchive = async () => {
+    if (!selectedCustomer) return;
+    setActionError(null);
+    try {
+      if (selectedCustomer.archived) {
+        await customersApi.restore(selectedCustomer.id);
+      } else {
+        await customersApi.archive(selectedCustomer.id);
+      }
+      await loadCustomers(search, filterTab);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Could not update archive status.');
+    }
   };
 
   return (
@@ -146,27 +227,40 @@ export const CustomersView: React.FC = () => {
             <h1 className="text-2xl font-semibold text-on-surface">
               {t.headers.customers.title}
             </h1>
-            <p className="text-sm text-on-surface-variant">{t.headers.customers.subtitle}</p>
+            <p className="text-sm text-on-surface-variant">
+              {t.headers.customers.subtitle} · {total} {filterTab === 'archived' ? 'archived' : 'active'} records
+            </p>
           </div>
-          {canPerform('manage_customers') && (
+          <div className="flex items-center gap-2 self-start">
             <button
               type="button"
-              onClick={() => setNewCustomerModalOpen(true)}
-              className="bg-primary text-on-primary px-4 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 hover:opacity-95 whitespace-nowrap self-start"
+              onClick={() => {
+                void loadCustomers(search, filterTab);
+              }}
+              className="p-2.5 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface"
+              title="Refresh customers"
             >
-              <UserPlus className="w-4 h-4" />
-              <span>+ Add Customer</span>
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
-          )}
+            {canManageCustomers && (
+              <button
+                type="button"
+                onClick={() => setNewCustomerModalOpen(true)}
+                className="bg-primary text-on-primary px-4 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 hover:opacity-95 whitespace-nowrap"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Add Customer</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Filter Tabs & Search */}
         <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
           <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-outline-variant overflow-x-auto">
             {[
-              { id: 'all', label: 'All Customers' },
+              { id: 'all', label: 'All Active' },
               { id: 'vip', label: 'VIP' },
-              { id: 'active', label: 'Active Orders' },
               { id: 'archived', label: 'Archived' },
             ].map((tab) => (
               <button
@@ -190,11 +284,18 @@ export const CustomersView: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter by name, phone or tier..."
+              placeholder="Search name, phone, email or code..."
               className="w-full pl-9 pr-4 py-2 bg-surface-container-lowest border border-outline-variant rounded-xl text-sm text-on-surface focus:outline-none focus:border-primary"
             />
           </div>
         </div>
+
+        {listError && (
+          <div className="p-3.5 rounded-xl bg-error-container text-on-error-container text-xs font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{listError}</span>
+          </div>
+        )}
 
         {/* Table */}
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
@@ -202,30 +303,45 @@ export const CustomersView: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-outline-variant bg-surface-container-low text-on-surface-variant text-xs">
-                  <th className="py-3 px-4 font-semibold">Name</th>
+                  <th className="py-3 px-4 font-semibold">Client</th>
+                  <th className="py-3 px-4 font-semibold">Code</th>
                   <th className="py-3 px-4 font-semibold">Phone</th>
-                  <th className="py-3 px-4 font-semibold text-right">Total Orders</th>
+                  <th className="py-3 px-4 font-semibold text-right">Measurements</th>
                   <th className="py-3 px-4 font-semibold">Last Visit</th>
-                  <th className="py-3 px-4 font-semibold text-right">Active Balance</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/50 text-sm">
-                {filteredCustomers.length === 0 ? (
+                {loading && customers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-10 text-center text-on-surface-variant">
-                      No matching customer records found.
+                    <td colSpan={5} className="py-10 text-center text-on-surface-variant text-xs">
+                      Loading customer directory...
+                    </td>
+                  </tr>
+                ) : customers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-on-surface-variant space-y-2">
+                      <p className="text-sm font-medium">No matching customer records found.</p>
+                      {canManageCustomers && filterTab === 'all' && !search && (
+                        <button
+                          type="button"
+                          onClick={() => setNewCustomerModalOpen(true)}
+                          className="text-xs font-semibold text-primary hover:underline"
+                        >
+                          Add your first customer
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ) : (
-                  filteredCustomers.map((c) => {
+                  customers.map((c) => {
                     const isSelected = c.id === selectedCustomer?.id;
-                    const balance = getCustomerBalance(c.id);
-                    const count = getCustomerOrderCount(c.id);
-
                     return (
                       <tr
                         key={c.id}
-                        onClick={() => setSelectedCustomerId(c.id)}
+                        onClick={() => {
+                          setActionError(null);
+                          setSelectedCustomerId(c.id);
+                        }}
                         className={`cursor-pointer transition-colors ${
                           isSelected
                             ? 'bg-secondary-container/35'
@@ -234,7 +350,9 @@ export const CustomersView: React.FC = () => {
                       >
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
-                            <Avatar src={c.avatarUrl} name={c.name} size="sm" />
+                            <div className="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold flex items-center justify-center shrink-0">
+                              {c.initials}
+                            </div>
                             <div>
                               <div className="font-semibold text-on-surface">{c.name}</div>
                               <div className="text-xs text-on-surface-variant">
@@ -244,19 +362,15 @@ export const CustomersView: React.FC = () => {
                             </div>
                           </div>
                         </td>
+                        <td className="py-3.5 px-4 font-mono text-xs text-on-surface-variant">
+                          {c.customerCode}
+                        </td>
                         <td className="py-3.5 px-4 text-on-surface tabular-nums">{c.phone}</td>
                         <td className="py-3.5 px-4 text-right text-on-surface tabular-nums">
-                          {count}
+                          {c.measurementCount}
                         </td>
                         <td className="py-3.5 px-4 text-on-surface-variant tabular-nums">
                           {c.lastVisit}
-                        </td>
-                        <td
-                          className={`py-3.5 px-4 text-right font-semibold tabular-nums ${
-                            balance > 0 ? 'text-on-tertiary-container' : 'text-on-surface'
-                          }`}
-                        >
-                          {formatCurrency(balance)}
                         </td>
                       </tr>
                     );
@@ -275,7 +389,9 @@ export const CustomersView: React.FC = () => {
           <div className="flex justify-between items-center px-5 py-3.5 border-b border-outline-variant bg-surface-container-low">
             <div className="flex items-center gap-2">
               <BadgeCheck className="w-4 h-4 text-primary" />
-              <h2 className="text-base font-semibold text-on-surface">Customer Profile</h2>
+              <h2 className="text-base font-semibold text-on-surface">
+                Customer Profile · <span className="font-mono text-xs">{selectedCustomer.customerCode}</span>
+              </h2>
             </div>
             <button
               type="button"
@@ -288,13 +404,17 @@ export const CustomersView: React.FC = () => {
           </div>
 
           <div className="p-5 space-y-6 max-h-[calc(100vh-220px)] overflow-y-auto">
+            {actionError && (
+              <div className="p-3 rounded-lg bg-error-container text-on-error-container text-xs font-medium">
+                {actionError}
+              </div>
+            )}
+
             {/* Profile Card */}
             <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant flex items-start gap-3.5">
-              <Avatar
-                src={selectedCustomer.avatarUrl}
-                name={selectedCustomer.name}
-                size="lg"
-              />
+              <div className="w-12 h-12 rounded-full bg-primary-container text-white text-sm font-bold flex items-center justify-center shrink-0">
+                {selectedCustomer.initials}
+              </div>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start gap-2">
                   <h3 className="text-base font-semibold text-on-surface truncate">
@@ -310,10 +430,18 @@ export const CustomersView: React.FC = () => {
                 <p className="text-xs text-on-surface-variant tabular-nums">
                   {selectedCustomer.phone}
                 </p>
-                <div className="mt-2 text-xs text-on-surface flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
-                  <span className="truncate">{selectedCustomer.address}</span>
-                </div>
+                {selectedCustomer.address && (
+                  <div className="mt-2 text-xs text-on-surface flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-on-surface-variant shrink-0" />
+                    <span className="truncate">{selectedCustomer.address}</span>
+                  </div>
+                )}
+                {selectedCustomer.notes && (
+                  <p className="mt-2 text-xs text-on-surface-variant">
+                    <span className="font-semibold text-on-surface">Notes:</span>{' '}
+                    {selectedCustomer.notes}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -322,7 +450,7 @@ export const CustomersView: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-on-surface flex items-center gap-1.5">
                   <Ruler className="w-4 h-4 text-primary" />
-                  <span>Measurement History</span>
+                  <span>Measurement History ({measurements.length})</span>
                 </h4>
                 <div className="flex items-center gap-2">
                   <div className="flex items-center bg-surface-container p-0.5 rounded-lg text-[11px]">
@@ -341,10 +469,14 @@ export const CustomersView: React.FC = () => {
                       </button>
                     ))}
                   </div>
-                  {canPerform('manage_customers') && (
+                  {canManageCustomers && (
                     <button
                       type="button"
-                      onClick={() => setMeasModalOpen(true)}
+                      onClick={() => {
+                        setMeasError(null);
+                        setMeasFieldErrors({});
+                        setMeasModalOpen(true);
+                      }}
                       className="text-primary hover:underline text-xs font-semibold flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -354,12 +486,12 @@ export const CustomersView: React.FC = () => {
                 </div>
               </div>
 
-              {selectedCustomer.measurements.length === 0 ? (
+              {measurements.length === 0 ? (
                 <div className="p-4 rounded-xl border border-outline-variant bg-surface text-xs text-on-surface-variant text-center">
                   No measurements recorded yet. Record a dated version before cutting.
                 </div>
               ) : (
-                selectedCustomer.measurements.map((m, idx) => (
+                measurements.map((m, idx) => (
                   <div
                     key={m.id}
                     className={`bg-surface border border-outline-variant rounded-xl p-4 space-y-2.5 ${
@@ -391,7 +523,7 @@ export const CustomersView: React.FC = () => {
                     </div>
 
                     <div className="text-xs font-semibold text-on-surface-variant">
-                      Garment Category: {m.garmentCategory}
+                      {m.garmentCategory} · Recorded by {m.recordedBy}
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 bg-surface-container-low p-3 rounded-lg tabular-nums">
@@ -413,57 +545,62 @@ export const CustomersView: React.FC = () => {
                           {formatMeasurementValue(m.length, m.unit)}
                         </div>
                       </div>
+                      {m.shoulder !== null && (
+                        <div>
+                          <div className="text-[11px] text-on-surface-variant">Shoulder</div>
+                          <div className="text-xs font-semibold text-on-surface">
+                            {formatMeasurementValue(m.shoulder, m.unit)}
+                          </div>
+                        </div>
+                      )}
+                      {m.sleeve !== null && (
+                        <div>
+                          <div className="text-[11px] text-on-surface-variant">Sleeve</div>
+                          <div className="text-xs font-semibold text-on-surface">
+                            {formatMeasurementValue(m.sleeve, m.unit)}
+                          </div>
+                        </div>
+                      )}
+                      {m.hip !== null && (
+                        <div>
+                          <div className="text-[11px] text-on-surface-variant">Hip</div>
+                          <div className="text-xs font-semibold text-on-surface">
+                            {formatMeasurementValue(m.hip, m.unit)}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="text-xs text-on-surface bg-surface-container p-2.5 rounded-lg">
-                      <span className="font-semibold">Fit Notes:</span> {m.fitNotes}
-                    </div>
+                    {m.fitNotes && (
+                      <div className="text-xs text-on-surface bg-surface-container p-2.5 rounded-lg">
+                        <span className="font-semibold">Fit Notes:</span> {m.fitNotes}
+                      </div>
+                    )}
                   </div>
                 ))
               )}
             </div>
 
-            {/* Linked Order History */}
+            {/* Linked Order History slot (connects in Module 3) */}
             <div className="space-y-2.5">
               <h4 className="text-sm font-semibold text-on-surface flex items-center gap-1.5">
                 <ShoppingBag className="w-4 h-4 text-primary" />
                 <span>Linked Order History</span>
               </h4>
-              {linkedOrders.length === 0 ? (
-                <div className="p-4 rounded-xl border border-outline-variant bg-surface text-xs text-on-surface-variant text-center">
-                  No orders placed yet for this client.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {linkedOrders.map((ord) => (
-                    <button
-                      key={ord.id}
-                      type="button"
-                      onClick={() => setSelectedOrderIdForDrawer(ord.id)}
-                      className="w-full text-left flex justify-between items-center p-3 bg-surface border border-outline-variant hover:border-primary/40 rounded-xl transition-colors"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <div className="text-xs font-semibold text-on-surface truncate">
-                          {ord.orderNumber} · {ord.garmentCategory}
-                        </div>
-                        <div className="text-[11px] text-on-surface-variant mt-0.5 tabular-nums">
-                          Due: {ord.promisedDate} · Meas: {ord.measurementVersionLabel}
-                        </div>
-                      </div>
-                      <StageLabel stage={ord.stage} />
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="p-4 rounded-xl border border-outline-variant bg-surface text-xs text-on-surface-variant text-center">
+                Order linkage activates when the Orders backend module (Module 3) is connected.
+              </div>
             </div>
           </div>
 
           {/* Panel Footer */}
           <div className="p-4 border-t border-outline-variant bg-surface-container-low flex justify-between gap-2">
-            {canPerform('manage_customers') ? (
+            {canManageCustomers ? (
               <button
                 type="button"
-                onClick={() => toggleArchiveCustomer(selectedCustomer.id)}
+                onClick={() => {
+                  void handleToggleArchive();
+                }}
                 className="px-3 py-2 border border-outline-variant rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-variant flex items-center gap-1.5"
               >
                 {selectedCustomer.archived ? (
@@ -487,7 +624,7 @@ export const CustomersView: React.FC = () => {
               >
                 Close
               </button>
-              {canPerform('manage_customers') && (
+              {canManageCustomers && (
                 <button
                   type="button"
                   onClick={openEditProfile}
@@ -506,7 +643,7 @@ export const CustomersView: React.FC = () => {
         open={measModalOpen}
         onClose={() => setMeasModalOpen(false)}
         title={`Record New Measurement Version — ${selectedCustomer?.name || ''}`}
-        subtitle="Prior measurement versions are preserved read-only for existing orders."
+        subtitle="Prior measurement versions are immutable and preserved permanently."
       >
         <form onSubmit={handleSaveMeasurement} className="space-y-4">
           {measError && (
@@ -561,13 +698,15 @@ export const CustomersView: React.FC = () => {
               </label>
               <input
                 type="number"
-                step="0.1"
-                min="1"
+                step="0.01"
                 required
                 value={chestBust}
                 onChange={(e) => setChestBust(e.target.value)}
                 className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm tabular-nums"
               />
+              {measFieldErrors.chestBust && (
+                <p className="text-[11px] text-error mt-1">{measFieldErrors.chestBust}</p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-on-surface-variant mb-1">
@@ -575,13 +714,15 @@ export const CustomersView: React.FC = () => {
               </label>
               <input
                 type="number"
-                step="0.1"
-                min="1"
+                step="0.01"
                 required
                 value={waist}
                 onChange={(e) => setWaist(e.target.value)}
                 className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm tabular-nums"
               />
+              {measFieldErrors.waist && (
+                <p className="text-[11px] text-error mt-1">{measFieldErrors.waist}</p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-on-surface-variant mb-1">
@@ -589,28 +730,33 @@ export const CustomersView: React.FC = () => {
               </label>
               <input
                 type="number"
-                step="0.1"
-                min="1"
+                step="0.01"
                 required
                 value={length}
                 onChange={(e) => setLength(e.target.value)}
                 className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm tabular-nums"
               />
+              {measFieldErrors.length && (
+                <p className="text-[11px] text-error mt-1">{measFieldErrors.length}</p>
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium text-on-surface-variant mb-1">
                 Shoulder ({measUnit})
               </label>
               <input
                 type="number"
-                step="0.1"
+                step="0.01"
                 value={shoulder}
                 onChange={(e) => setShoulder(e.target.value)}
                 className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm tabular-nums"
               />
+              {measFieldErrors.shoulder && (
+                <p className="text-[11px] text-error mt-1">{measFieldErrors.shoulder}</p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-on-surface-variant mb-1">
@@ -618,17 +764,35 @@ export const CustomersView: React.FC = () => {
               </label>
               <input
                 type="number"
-                step="0.1"
+                step="0.01"
                 value={sleeve}
                 onChange={(e) => setSleeve(e.target.value)}
                 className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm tabular-nums"
               />
+              {measFieldErrors.sleeve && (
+                <p className="text-[11px] text-error mt-1">{measFieldErrors.sleeve}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-on-surface-variant mb-1">
+                Hip ({measUnit})
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                value={hip}
+                onChange={(e) => setHip(e.target.value)}
+                className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm tabular-nums"
+              />
+              {measFieldErrors.hip && (
+                <p className="text-[11px] text-error mt-1">{measFieldErrors.hip}</p>
+              )}
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-on-surface-variant mb-1">
-              Fit Notes & Posture Preferences
+              Fit Notes &amp; Posture Preferences
             </label>
             <textarea
               rows={2}
@@ -649,9 +813,10 @@ export const CustomersView: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-semibold"
+              disabled={measSubmitting}
+              className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-semibold disabled:opacity-60"
             >
-              Save New Version
+              {measSubmitting ? 'Saving...' : 'Save New Version'}
             </button>
           </div>
         </form>
@@ -664,21 +829,12 @@ export const CustomersView: React.FC = () => {
         title="Edit Customer Profile"
         subtitle="Prior orders and measurement snapshots remain unchanged."
       >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!selectedCustomer) return;
-            updateCustomer(selectedCustomer.id, {
-              name: editName,
-              phone: editPhone,
-              email: editEmail,
-              address: editAddress,
-              tier: editTier,
-            });
-            setEditModalOpen(false);
-          }}
-          className="space-y-4"
-        >
+        <form onSubmit={handleSaveProfile} className="space-y-4">
+          {editError && (
+            <div className="p-3 rounded-lg bg-error-container text-on-error-container text-xs font-medium">
+              {editError}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-on-surface-variant mb-1">Name</label>
             <input
@@ -730,19 +886,29 @@ export const CustomersView: React.FC = () => {
               className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm"
             />
           </div>
+          <div>
+            <label className="block text-xs font-medium text-on-surface-variant mb-1">Notes</label>
+            <textarea
+              rows={2}
+              value={editNotes}
+              onChange={(e) => setEditNotes(e.target.value)}
+              className="w-full px-3 py-2 bg-surface border border-outline-variant rounded-lg text-sm"
+            />
+          </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-outline-variant">
             <button
               type="button"
               onClick={() => setEditModalOpen(false)}
-              className="px-4 py-2 border border-outline-variant rounded-lg text-sm"
+              className="px-4 py-2 border border-outline-variant rounded-lg text-sm font-medium"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-semibold"
+              disabled={editSubmitting}
+              className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-semibold disabled:opacity-60"
             >
-              Save Changes
+              {editSubmitting ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </form>

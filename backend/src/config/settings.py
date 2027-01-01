@@ -48,6 +48,13 @@ class Settings:
     log_level: str
     log_format: str
     cors_allowed_origins: tuple[str, ...]
+    session_ttl_hours: int
+    session_cookie_name: str
+    session_cookie_secure: bool
+    invite_ttl_hours: int
+    reset_ttl_minutes: int
+    auth_rate_limit_max: int
+    auth_rate_limit_window_seconds: int
 
     @property
     def is_production(self) -> bool:
@@ -206,6 +213,34 @@ def load_settings(
 
     cors_allowed_origins = _parse_origins(env.get("CORS_ALLOWED_ORIGINS"))
 
+    session_ttl_hours = _parse_int(
+        env.get("SESSION_TTL_HOURS"), 24, "SESSION_TTL_HOURS", minimum=1, maximum=720
+    )
+    session_cookie_name = env.get("SESSION_COOKIE_NAME", "stitchease_session").strip()
+    if not session_cookie_name:
+        session_cookie_name = "stitchease_session"
+    session_cookie_secure = _parse_bool(
+        env.get("SESSION_COOKIE_SECURE"),
+        app_env in {"staging", "production"},
+        "SESSION_COOKIE_SECURE",
+    )
+    invite_ttl_hours = _parse_int(
+        env.get("INVITE_TTL_HOURS"), 72, "INVITE_TTL_HOURS", minimum=1, maximum=720
+    )
+    reset_ttl_minutes = _parse_int(
+        env.get("RESET_TTL_MINUTES"), 30, "RESET_TTL_MINUTES", minimum=5, maximum=240
+    )
+    auth_rate_limit_max = _parse_int(
+        env.get("AUTH_RATE_LIMIT_MAX"), 10, "AUTH_RATE_LIMIT_MAX", minimum=1, maximum=1000
+    )
+    auth_rate_limit_window_seconds = _parse_int(
+        env.get("AUTH_RATE_LIMIT_WINDOW_SECONDS"),
+        60,
+        "AUTH_RATE_LIMIT_WINDOW_SECONDS",
+        minimum=1,
+        maximum=3600,
+    )
+
     return Settings(
         app_env=app_env,
         debug=debug,
@@ -221,4 +256,11 @@ def load_settings(
         log_level=log_level,
         log_format=log_format,
         cors_allowed_origins=cors_allowed_origins,
+        session_ttl_hours=session_ttl_hours,
+        session_cookie_name=session_cookie_name,
+        session_cookie_secure=session_cookie_secure,
+        invite_ttl_hours=invite_ttl_hours,
+        reset_ttl_minutes=reset_ttl_minutes,
+        auth_rate_limit_max=auth_rate_limit_max,
+        auth_rate_limit_window_seconds=auth_rate_limit_window_seconds,
     )

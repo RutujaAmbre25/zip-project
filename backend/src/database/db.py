@@ -49,6 +49,24 @@ def check_db_connection(app: Flask | None = None) -> tuple[bool, str | None]:
         return False, "Database connection check encountered an unexpected error."
 
 
+def set_tenant_rls_context(tenant_id: str | None) -> None:
+    """Set the transaction-local tenant ID for PostgreSQL Row-Level Security.
+
+    No-op on SQLite (used only for isolated local/unit tests). On PostgreSQL,
+    uses SET LOCAL so pooled connections never leak tenant context across requests.
+    """
+    dialect_name = db.engine.dialect.name
+    if dialect_name != "postgresql":
+        return
+    if tenant_id is None:
+        db.session.execute(text("SELECT set_config('app.current_tenant_id', '', true)"))
+    else:
+        db.session.execute(
+            text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+            {"tenant_id": tenant_id},
+        )
+
+
 def close_db_connections(app: Flask) -> None:
     """Dispose the SQLAlchemy engine pool during graceful shutdown."""
     try:

@@ -1,0 +1,7 @@
+============================= test session starts =============================
+collecting ... collected 4 items
+
+tests/modules/test_orders_module.py::test_order_creation_idempotency_and_frozen_measurement_snapshot 
+
+
+Return code: 3221225786

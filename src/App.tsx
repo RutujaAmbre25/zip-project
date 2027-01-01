@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { AtelierProvider, useAtelier } from './context/AtelierContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
+import { AuthView } from './pages/AuthView';
 import { DashboardView } from './pages/DashboardView';
 import { CustomersView } from './pages/CustomersView';
 import { OrdersView } from './pages/OrdersView';
@@ -25,8 +27,37 @@ import {
 } from './components/modals/QuickModals';
 
 const AtelierShell: React.FC = () => {
-  const { activeTab, canAccessTab, setActiveTab, activeStaff } = useAtelier();
+  const { activeTab, setActiveTab, updateSettings } = useAtelier();
+  const { membership, tenant, canAccessTab } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Sync authenticated tenant profile & preferences into the shared workspace context.
+  useEffect(() => {
+    if (!tenant) return;
+    updateSettings({
+      shopName: tenant.shopName,
+      shopSubtitle: tenant.shopSubtitle,
+      phone: tenant.phone,
+      email: tenant.email,
+      address: tenant.address,
+      currency: tenant.currency,
+      timeZone: tenant.timeZone,
+      defaultUnit: tenant.defaultUnit,
+      language: tenant.language,
+      reminderLeadDays: tenant.reminderLeadDays,
+      allowOverpayment: tenant.allowOverpayment,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenant]);
+
+  // Redirect away from tabs restricted for the authenticated user's role.
+  useEffect(() => {
+    if (membership && !canAccessTab(activeTab)) {
+      setActiveTab(membership.role === 'Worker' ? 'workboard' : 'dashboard');
+    }
+  }, [membership, activeTab, canAccessTab, setActiveTab]);
+
+  const roleLabel = membership?.role || 'Staff';
 
   const renderActivePage = () => {
     if (!canAccessTab(activeTab)) {
@@ -34,11 +65,11 @@ const AtelierShell: React.FC = () => {
         <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 text-center space-y-3 max-w-md mx-auto mt-10">
           <h2 className="text-lg font-semibold text-on-surface">Access Restricted</h2>
           <p className="text-sm text-on-surface-variant">
-            Your current role ({activeStaff.role}) does not include permission for this section.
+            Your current role ({roleLabel}) does not include permission for this section.
           </p>
           <button
             type="button"
-            onClick={() => setActiveTab(activeStaff.role === 'Worker' ? 'workboard' : 'dashboard')}
+            onClick={() => setActiveTab(roleLabel === 'Worker' ? 'workboard' : 'dashboard')}
             className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold"
           >
             Return to Permitted Workspace
@@ -97,10 +128,35 @@ const AtelierShell: React.FC = () => {
   );
 };
 
-export default function App() {
+const AuthGate: React.FC = () => {
+  const { loading, isAuthenticated } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background text-on-surface flex items-center justify-center p-6">
+        <div className="text-center space-y-2">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-sm text-on-surface-variant">Verifying session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <AuthView />;
+  }
+
   return (
     <AtelierProvider>
       <AtelierShell />
     </AtelierProvider>
+  );
+};
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AuthGate />
+    </AuthProvider>
   );
 }

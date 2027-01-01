@@ -1,112 +1,304 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
-  LifeBuoy,
+  Copy,
+  KeyRound,
+  MailPlus,
   RefreshCw,
   ShieldCheck,
   Store,
   UserPlus,
   Users,
 } from 'lucide-react';
+import {
+  BackendAuditEventDto,
+  StaffInvitationDto,
+  TenantMembershipDto,
+  authApi,
+} from '../api/auth';
+import { ApiError } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useAtelier } from '../context/AtelierContext';
 import { LanguageCode, MeasurementUnit, ShopSettings, StaffRole } from '../types/atelier';
-import { Avatar, Modal } from '../components/ui/Common';
+import { Modal } from '../components/ui/Common';
 
 const ROLES: StaffRole[] = ['Owner', 'Manager', 'Designer', 'Worker', 'Cashier'];
 
 export const SettingsView: React.FC = () => {
+  const { updateSettings, t } = useAtelier();
   const {
-    settings,
-    updateSettings,
-    staff,
-    activeStaff,
-    setActiveStaffId,
-    canPerform,
-    addStaffMember,
-    updateStaffRoleOrStatus,
-    auditEvents,
-    resetDemoData,
-    t,
-  } = useAtelier();
+    user,
+    membership,
+    tenant,
+    hasPermission,
+    applyTenantUpdate,
+    applyUserUpdate,
+    logout,
+  } = useAuth();
 
-  const isOwner = canPerform('manage_shop');
+  const canManageShop = hasPermission('manage_shop');
+  const canManageStaff = hasPermission('manage_staff');
+  const canViewStaff = hasPermission('view_staff');
+  const canViewAudit = hasPermission('view_audit');
 
-  // Shop profile form state
-  const [shopName, setShopName] = useState(settings.shopName);
-  const [shopSubtitle, setShopSubtitle] = useState(settings.shopSubtitle);
-  const [phone, setPhone] = useState(settings.phone);
-  const [email, setEmail] = useState(settings.email);
-  const [address, setAddress] = useState(settings.address);
+  // Shop profile form state (synced from authenticated tenant)
+  const [shopName, setShopName] = useState(tenant?.shopName || '');
+  const [shopSubtitle, setShopSubtitle] = useState(tenant?.shopSubtitle || '');
+  const [phone, setPhone] = useState(tenant?.phone || '');
+  const [email, setEmail] = useState(tenant?.email || '');
+  const [address, setAddress] = useState(tenant?.address || '');
+  const [currency, setCurrency] = useState<ShopSettings['currency']>(tenant?.currency || 'INR');
+  const [defaultUnit, setDefaultUnit] = useState<MeasurementUnit>(tenant?.defaultUnit || 'in');
+  const [language, setLanguage] = useState<LanguageCode>(tenant?.language || 'en');
+  const [timeZone, setTimeZone] = useState(tenant?.timeZone || 'Asia/Kolkata');
+  const [reminderLeadDays, setReminderLeadDays] = useState(tenant?.reminderLeadDays ?? 2);
+  const [allowOverpayment, setAllowOverpayment] = useState(tenant?.allowOverpayment ?? false);
+  const [savingShop, setSavingShop] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
+  const [profileErr, setProfileErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!tenant) return;
+    setShopName(tenant.shopName);
+    setShopSubtitle(tenant.shopSubtitle);
+    setPhone(tenant.phone);
+    setEmail(tenant.email);
+    setAddress(tenant.address);
+    setCurrency(tenant.currency);
+    setDefaultUnit(tenant.defaultUnit);
+    setLanguage(tenant.language);
+    setTimeZone(tenant.timeZone);
+    setReminderLeadDays(tenant.reminderLeadDays);
+    setAllowOverpayment(tenant.allowOverpayment);
+  }, [tenant]);
+
+  // Own account profile & password change
+  const [ownName, setOwnName] = useState(user?.fullName || '');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [savingAccount, setSavingAccount] = useState(false);
+  const [accountMsg, setAccountMsg] = useState<string | null>(null);
+  const [accountErr, setAccountErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) setOwnName(user.fullName);
+  }, [user]);
+
+  // Real Staff & Invitations state
+  const [staffList, setStaffList] = useState<TenantMembershipDto[]>([]);
+  const [invitations, setInvitations] = useState<StaffInvitationDto[]>([]);
+  const [staffLoading, setStaffLoading] = useState(false);
+  const [staffErr, setStaffErr] = useState<string | null>(null);
+  const [lastIssuedInvite, setLastIssuedInvite] = useState<{
+    email: string;
+    token: string;
+    link: string;
+  } | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   // Invite Staff modal
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
   const [newTitle, setNewTitle] = useState('');
   const [newRole, setNewRole] = useState<StaffRole>('Worker');
   const [newSpecialty, setNewSpecialty] = useState('');
+  const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState('');
 
-  // Support ticket (FR-ADM-04)
-  const [supportCat, setSupportCat] = useState('Workflow / Orders');
-  const [supportDesc, setSupportDesc] = useState('');
-  const [supportRef, setSupportRef] = useState<string | null>(null);
-
-  // Audit filter
+  // Real Audit trail state
+  const [auditEvents, setAuditEvents] = useState<BackendAuditEventDto[]>([]);
+  const [auditTotal, setAuditTotal] = useState(0);
   const [auditSearch, setAuditSearch] = useState('');
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditErr, setAuditErr] = useState<string | null>(null);
 
-  const filteredAudit = useMemo(() => {
-    const q = auditSearch.trim().toLowerCase();
-    if (!q) return auditEvents;
-    return auditEvents.filter(
-      (ev) =>
-        ev.action.toLowerCase().includes(q) ||
-        ev.actor.toLowerCase().includes(q) ||
-        ev.target.toLowerCase().includes(q) ||
-        ev.summary.toLowerCase().includes(q)
-    );
-  }, [auditEvents, auditSearch]);
-
-  const handleSaveShopProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!shopName.trim() || !phone.trim()) return;
-    updateSettings({
-      shopName: shopName.trim(),
-      shopSubtitle: shopSubtitle.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-      address: address.trim(),
-    });
-    setProfileMsg('Shop profile saved.');
-    setTimeout(() => setProfileMsg(null), 3000);
-  };
-
-  const handleInviteStaff = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = addStaffMember({
-      name: newName,
-      title: newTitle,
-      role: newRole,
-      specialty: newSpecialty,
-    });
-    if (!res.ok) {
-      setInviteError(res.error || 'Could not add staff member.');
-      return;
+  const loadStaffAndInvites = useCallback(async () => {
+    if (!canViewStaff && !canManageStaff) return;
+    setStaffLoading(true);
+    setStaffErr(null);
+    try {
+      const [staffRes, inviteRes] = await Promise.all([
+        authApi.listStaff(),
+        canManageStaff ? authApi.listInvitations() : Promise.resolve({ invitations: [] }),
+      ]);
+      setStaffList(staffRes.staff);
+      setInvitations(inviteRes.invitations);
+    } catch (err) {
+      setStaffErr(err instanceof ApiError ? err.message : 'Failed to load staff records.');
+    } finally {
+      setStaffLoading(false);
     }
-    setInviteOpen(false);
-    setNewName('');
-    setNewTitle('');
-    setNewSpecialty('');
-    setInviteError('');
+  }, [canViewStaff, canManageStaff]);
+
+  const loadAudit = useCallback(
+    async (query: string) => {
+      if (!canViewAudit) return;
+      setAuditLoading(true);
+      setAuditErr(null);
+      try {
+        const res = await authApi.listAuditEvents({ search: query, limit: 60 });
+        setAuditEvents(res.events);
+        setAuditTotal(res.total);
+      } catch (err) {
+        setAuditErr(err instanceof ApiError ? err.message : 'Failed to load audit events.');
+      } finally {
+        setAuditLoading(false);
+      }
+    },
+    [canViewAudit]
+  );
+
+  useEffect(() => {
+    void loadStaffAndInvites();
+  }, [loadStaffAndInvites]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadAudit(auditSearch);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [auditSearch, loadAudit]);
+
+  const handleSaveShopProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canManageShop) return;
+    setSavingShop(true);
+    setProfileMsg(null);
+    setProfileErr(null);
+    try {
+      const updated = await authApi.updateTenant({
+        shopName: shopName.trim(),
+        shopSubtitle: shopSubtitle.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        address: address.trim(),
+        currency,
+        defaultUnit,
+        language,
+        timeZone: timeZone.trim(),
+        reminderLeadDays: Number(reminderLeadDays),
+        allowOverpayment,
+      });
+      applyTenantUpdate(updated);
+      updateSettings({
+        shopName: updated.shopName,
+        shopSubtitle: updated.shopSubtitle,
+        phone: updated.phone,
+        email: updated.email,
+        address: updated.address,
+        currency: updated.currency,
+        defaultUnit: updated.defaultUnit,
+        language: updated.language,
+        timeZone: updated.timeZone,
+        reminderLeadDays: updated.reminderLeadDays,
+        allowOverpayment: updated.allowOverpayment,
+      });
+      setProfileMsg('Shop profile saved to the server.');
+      void loadAudit(auditSearch);
+    } catch (err) {
+      setProfileErr(err instanceof ApiError ? err.message : 'Could not save shop profile.');
+    } finally {
+      setSavingShop(false);
+    }
   };
 
-  const handleSubmitSupport = (e: React.FormEvent) => {
+  const handleUpdateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supportDesc.trim()) return;
-    const refId = `SUP-${Math.floor(10000 + Math.random() * 89999)}`;
-    setSupportRef(refId);
-    setSupportDesc('');
+    setSavingAccount(true);
+    setAccountMsg(null);
+    setAccountErr(null);
+    try {
+      const payload: { fullName?: string; currentPassword?: string; newPassword?: string } = {};
+      if (ownName.trim() && ownName.trim() !== user?.fullName) {
+        payload.fullName = ownName.trim();
+      }
+      if (newPassword) {
+        payload.currentPassword = currentPassword;
+        payload.newPassword = newPassword;
+      }
+      const res = await authApi.updateOwnProfile(payload);
+      applyUserUpdate(res.user);
+      setCurrentPassword('');
+      setNewPassword('');
+      setAccountMsg('Account updated.');
+      void loadStaffAndInvites();
+      void loadAudit(auditSearch);
+    } catch (err) {
+      setAccountErr(err instanceof ApiError ? err.message : 'Could not update account.');
+    } finally {
+      setSavingAccount(false);
+    }
   };
+
+  const handleInviteStaff = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInviting(true);
+    setInviteError('');
+    try {
+      const created = await authApi.createInvitation({
+        email: newEmail.trim(),
+        fullName: newName.trim(),
+        title: newTitle.trim() || undefined,
+        role: newRole,
+        specialty: newSpecialty.trim() || undefined,
+      });
+      if (created.inviteToken) {
+        const link = `${window.location.origin}/?invite=${encodeURIComponent(created.inviteToken)}`;
+        setLastIssuedInvite({ email: created.email, token: created.inviteToken, link });
+      }
+      setInviteOpen(false);
+      setNewEmail('');
+      setNewName('');
+      setNewTitle('');
+      setNewSpecialty('');
+      await loadStaffAndInvites();
+      void loadAudit(auditSearch);
+    } catch (err) {
+      setInviteError(err instanceof ApiError ? err.message : 'Could not create invitation.');
+    } finally {
+      setInviting(false);
+    }
+  };
+
+  const handleUpdateStaff = async (
+    membershipId: string,
+    patch: { role?: StaffRole; status?: 'active' | 'deactivated' }
+  ) => {
+    setStaffErr(null);
+    try {
+      await authApi.updateStaff(membershipId, patch);
+      await loadStaffAndInvites();
+      void loadAudit(auditSearch);
+    } catch (err) {
+      setStaffErr(err instanceof ApiError ? err.message : 'Could not update staff member.');
+    }
+  };
+
+  const handleRevokeInvite = async (invitationId: string) => {
+    setStaffErr(null);
+    try {
+      await authApi.revokeInvitation(invitationId);
+      await loadStaffAndInvites();
+      void loadAudit(auditSearch);
+    } catch (err) {
+      setStaffErr(err instanceof ApiError ? err.message : 'Could not revoke invitation.');
+    }
+  };
+
+  const handleCopyInviteLink = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      // Fallback ignored if clipboard blocked
+    }
+  };
+
+  const inputClass =
+    'w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface disabled:opacity-60';
 
   return (
     <div className="space-y-6">
@@ -118,65 +310,40 @@ export const SettingsView: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={resetDemoData}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-on-surface hover:bg-surface-container-low self-start"
+          onClick={() => {
+            void logout();
+          }}
+          className="px-3.5 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-on-surface hover:border-error hover:text-error self-start"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Reset Demo Data</span>
+          Sign Out
         </button>
       </div>
 
-      {/* Role & Active User Persona Switcher (RBAC Testing) */}
-      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      {/* Authenticated Session Summary */}
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-primary-container text-white text-sm font-bold flex items-center justify-center shrink-0">
+            {membership?.initials || 'ST'}
+          </div>
           <div>
-            <h2 className="text-base font-semibold text-on-surface flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-on-surface flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-primary" />
-              <span>Active Staff Session &amp; Role Permissions</span>
+              <span>
+                {membership?.name} · {membership?.role}
+              </span>
             </h2>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              Switch between active staff personas to verify Owner, Manager, Designer, Worker, and
-              Cashier role gates across modules.
+            <p className="text-xs text-on-surface-variant">
+              {user?.email} · Workspace: <span className="font-mono">{tenant?.slug}</span>
             </p>
           </div>
-          <span className="text-xs px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container font-semibold self-start">
-            Current: {activeStaff.name} ({activeStaff.role})
-          </span>
         </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {staff
-            .filter((s) => s.active)
-            .map((member) => {
-              const selected = member.id === activeStaff.id;
-              return (
-                <button
-                  key={member.id}
-                  type="button"
-                  onClick={() => setActiveStaffId(member.id)}
-                  className={`p-3 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                    selected
-                      ? 'border-primary bg-secondary-container/50 shadow-xs'
-                      : 'border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low'
-                  }`}
-                >
-                  <Avatar src={member.avatarUrl} name={member.name} size="sm" />
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-on-surface truncate">
-                      {member.name}
-                    </div>
-                    <div className="text-[11px] text-on-surface-variant truncate">
-                      {member.role} · {member.title}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-        </div>
+        <span className="text-xs px-2.5 py-1 rounded-md bg-secondary-container text-on-secondary-container font-semibold self-start sm:self-auto">
+          Server-verified session
+        </span>
       </div>
 
+      {/* Shop Profile + Own Account */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Shop Profile & Localization */}
         <form
           onSubmit={handleSaveShopProfile}
           className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4"
@@ -186,7 +353,7 @@ export const SettingsView: React.FC = () => {
               <Store className="w-4 h-4 text-primary" />
               <span>Atelier Profile &amp; Preferences</span>
             </h2>
-            {!isOwner && (
+            {!canManageShop && (
               <span className="text-[11px] text-on-surface-variant">Owner permission required</span>
             )}
           </div>
@@ -195,6 +362,12 @@ export const SettingsView: React.FC = () => {
             <div className="p-2.5 rounded-lg bg-tertiary-fixed/50 text-on-tertiary-fixed text-xs font-medium flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
               <span>{profileMsg}</span>
+            </div>
+          )}
+          {profileErr && (
+            <div className="p-2.5 rounded-lg bg-error-container text-on-error-container text-xs font-medium flex items-center gap-1.5">
+              <AlertCircle className="w-4 h-4" />
+              <span>{profileErr}</span>
             </div>
           )}
 
@@ -206,10 +379,10 @@ export const SettingsView: React.FC = () => {
               <input
                 type="text"
                 required
-                disabled={!isOwner}
+                disabled={!canManageShop}
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface disabled:opacity-60"
+                className={inputClass}
               />
             </div>
             <div>
@@ -218,10 +391,10 @@ export const SettingsView: React.FC = () => {
               </label>
               <input
                 type="text"
-                disabled={!isOwner}
+                disabled={!canManageShop}
                 value={shopSubtitle}
                 onChange={(e) => setShopSubtitle(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface disabled:opacity-60"
+                className={inputClass}
               />
             </div>
             <div>
@@ -231,10 +404,10 @@ export const SettingsView: React.FC = () => {
               <input
                 type="text"
                 required
-                disabled={!isOwner}
+                disabled={!canManageShop}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface disabled:opacity-60"
+                className={inputClass}
               />
             </div>
             <div>
@@ -243,39 +416,51 @@ export const SettingsView: React.FC = () => {
               </label>
               <input
                 type="email"
-                disabled={!isOwner}
+                disabled={!canManageShop}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface disabled:opacity-60"
+                className={inputClass}
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-on-surface-variant mb-1">
-              Studio Address
-            </label>
-            <input
-              type="text"
-              disabled={!isOwner}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface disabled:opacity-60"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+                Studio Address
+              </label>
+              <input
+                type="text"
+                disabled={!canManageShop}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+                Time Zone
+              </label>
+              <input
+                type="text"
+                disabled={!canManageShop}
+                value={timeZone}
+                onChange={(e) => setTimeZone(e.target.value)}
+                className={inputClass}
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
             <div>
               <label className="block text-xs font-semibold text-on-surface-variant mb-1">
                 Currency
               </label>
               <select
-                value={settings.currency}
-                disabled={!isOwner}
-                onChange={(e) =>
-                  updateSettings({ currency: e.target.value as ShopSettings['currency'] })
-                }
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface disabled:opacity-60"
+                value={currency}
+                disabled={!canManageShop}
+                onChange={(e) => setCurrency(e.target.value as ShopSettings['currency'])}
+                className={inputClass}
               >
                 <option value="INR">INR (₹)</option>
                 <option value="USD">USD ($)</option>
@@ -288,32 +473,45 @@ export const SettingsView: React.FC = () => {
                 Default Unit
               </label>
               <select
-                value={settings.defaultUnit}
-                disabled={!isOwner}
-                onChange={(e) =>
-                  updateSettings({ defaultUnit: e.target.value as MeasurementUnit })
-                }
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface disabled:opacity-60"
+                value={defaultUnit}
+                disabled={!canManageShop}
+                onChange={(e) => setDefaultUnit(e.target.value as MeasurementUnit)}
+                className={inputClass}
               >
                 <option value="in">Inches (in)</option>
-                <option value="cm">Centimeters (cm)</option>
+                <option value="cm">cm</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-on-surface-variant mb-1">
-                Language Pack
+                Language
               </label>
               <select
-                value={settings.language}
-                onChange={(e) => updateSettings({ language: e.target.value as LanguageCode })}
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface"
+                value={language}
+                disabled={!canManageShop}
+                onChange={(e) => setLanguage(e.target.value as LanguageCode)}
+                className={inputClass}
               >
-                <option value="en">English (EN)</option>
-                <option value="es">Español (ES)</option>
-                <option value="fr">Français (FR)</option>
-                <option value="hi">हिन्दी (HI)</option>
-                <option value="mr">मराठी (MR)</option>
+                <option value="en">EN</option>
+                <option value="es">ES</option>
+                <option value="fr">FR</option>
+                <option value="hi">HI</option>
+                <option value="mr">MR</option>
               </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+                Lead Days
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={30}
+                disabled={!canManageShop}
+                value={reminderLeadDays}
+                onChange={(e) => setReminderLeadDays(Number(e.target.value))}
+                className={inputClass}
+              />
             </div>
           </div>
 
@@ -321,117 +519,314 @@ export const SettingsView: React.FC = () => {
             <label className="flex items-center gap-2 text-xs text-on-surface cursor-pointer">
               <input
                 type="checkbox"
-                disabled={!isOwner}
-                checked={settings.allowOverpayment}
-                onChange={(e) => updateSettings({ allowOverpayment: e.target.checked })}
+                disabled={!canManageShop}
+                checked={allowOverpayment}
+                onChange={(e) => setAllowOverpayment(e.target.checked)}
                 className="rounded border-outline-variant"
               />
               <span>Allow client overpayments / credits</span>
             </label>
 
-            {isOwner && (
+            {canManageShop && (
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold"
+                disabled={savingShop}
+                className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold disabled:opacity-60"
               >
-                Save Shop Profile
+                {savingShop ? 'Saving...' : 'Save Shop Profile'}
               </button>
             )}
           </div>
         </form>
 
-        {/* Staff & Roles Administration */}
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+        {/* Own Account Security */}
+        <form
+          onSubmit={handleUpdateAccount}
+          className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4"
+        >
+          <div className="border-b border-outline-variant pb-3">
             <h2 className="text-base font-semibold text-on-surface flex items-center gap-2">
-              <Users className="w-4 h-4 text-primary" />
-              <span>Staff &amp; Role Management</span>
+              <KeyRound className="w-4 h-4 text-primary" />
+              <span>My Account &amp; Password</span>
             </h2>
-            {isOwner && (
-              <button
-                type="button"
-                onClick={() => {
-                  setInviteError('');
-                  setInviteOpen(true);
-                }}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Invite Staff</span>
-              </button>
-            )}
           </div>
 
-          <div className="divide-y divide-outline-variant/60 max-h-80 overflow-y-auto">
-            {staff.map((member) => (
-              <div key={member.id} className="py-2.5 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Avatar src={member.avatarUrl} name={member.name} size="sm" />
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold text-on-surface truncate">
-                      {member.name}
-                    </div>
-                    <div className="text-xs text-on-surface-variant truncate">
-                      {member.title} · {member.active ? 'Active' : 'Deactivated'}
-                    </div>
-                  </div>
-                </div>
+          {accountMsg && (
+            <div className="p-2.5 rounded-lg bg-tertiary-fixed/50 text-on-tertiary-fixed text-xs font-medium flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{accountMsg}</span>
+            </div>
+          )}
+          {accountErr && (
+            <div className="p-2.5 rounded-lg bg-error-container text-on-error-container text-xs font-medium flex items-center gap-1.5">
+              <AlertCircle className="w-4 h-4" />
+              <span>{accountErr}</span>
+            </div>
+          )}
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <select
-                    value={member.role}
-                    disabled={!isOwner}
-                    onChange={(e) =>
-                      updateStaffRoleOrStatus(member.id, { role: e.target.value as StaffRole })
-                    }
-                    className="px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-on-surface disabled:opacity-60"
-                    aria-label={`Role for ${member.name}`}
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-
-                  {isOwner && member.id !== activeStaff.id && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateStaffRoleOrStatus(member.id, { active: !member.active })
-                      }
-                      className={`px-2.5 py-1 rounded text-xs font-semibold ${
-                        member.active
-                          ? 'bg-error-container text-on-error-container'
-                          : 'bg-tertiary-fixed text-on-tertiary-fixed'
-                      }`}
-                    >
-                      {member.active ? 'Deactivate' : 'Reactivate'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Operational Audit Log + Support Route */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-on-surface">Operational Audit Trail</h2>
+          <div>
+            <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+              Display Name
+            </label>
             <input
               type="text"
-              value={auditSearch}
-              onChange={(e) => setAuditSearch(e.target.value)}
-              placeholder="Search audit events..."
-              className="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low text-xs text-on-surface sm:w-56"
+              required
+              value={ownName}
+              onChange={(e) => setOwnName(e.target.value)}
+              className={inputClass}
             />
           </div>
 
-          <div className="divide-y divide-outline-variant/60 max-h-72 overflow-y-auto">
-            {filteredAudit.map((ev) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+                Current Password
+              </label>
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Required to change password"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+                New Password
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min 8 chars, letters & numbers"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2 border-t border-outline-variant">
+            <button
+              type="submit"
+              disabled={savingAccount}
+              className="px-4 py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold disabled:opacity-60"
+            >
+              {savingAccount ? 'Updating...' : 'Update Account'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Staff & Roles + Invitations */}
+      {(canViewStaff || canManageStaff) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+              <h2 className="text-base font-semibold text-on-surface flex items-center gap-2">
+                <Users className="w-4 h-4 text-primary" />
+                <span>Staff &amp; Role Management</span>
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void loadStaffAndInvites();
+                  }}
+                  className="p-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:text-on-surface"
+                  title="Refresh staff list"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${staffLoading ? 'animate-spin' : ''}`} />
+                </button>
+                {canManageStaff && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInviteError('');
+                      setInviteOpen(true);
+                    }}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-semibold"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Invite Staff</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {staffErr && (
+              <div className="p-2.5 rounded-lg bg-error-container text-on-error-container text-xs font-medium flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4" />
+                <span>{staffErr}</span>
+              </div>
+            )}
+
+            <div className="divide-y divide-outline-variant/60 max-h-80 overflow-y-auto">
+              {staffList.map((member) => (
+                <div key={member.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold flex items-center justify-center shrink-0">
+                      {member.initials}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-on-surface truncate">
+                        {member.name}
+                      </div>
+                      <div className="text-xs text-on-surface-variant truncate">
+                        {member.email} · {member.status === 'active' ? 'Active' : 'Deactivated'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <select
+                      value={member.role}
+                      disabled={!canManageStaff}
+                      onChange={(e) => {
+                        void handleUpdateStaff(member.id, { role: e.target.value as StaffRole });
+                      }}
+                      className="px-2 py-1 rounded border border-outline-variant bg-surface-container-low text-xs text-on-surface disabled:opacity-60"
+                      aria-label={`Role for ${member.name}`}
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+
+                    {canManageStaff && member.id !== membership?.id && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleUpdateStaff(member.id, {
+                            status: member.status === 'active' ? 'deactivated' : 'active',
+                          });
+                        }}
+                        className={`px-2.5 py-1 rounded text-xs font-semibold ${
+                          member.status === 'active'
+                            ? 'bg-error-container text-on-error-container'
+                            : 'bg-tertiary-fixed text-on-tertiary-fixed'
+                        }`}
+                      >
+                        {member.status === 'active' ? 'Deactivate' : 'Reactivate'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {!staffLoading && staffList.length === 0 && (
+                <p className="py-6 text-center text-xs text-on-surface-variant">
+                  No staff records found.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {canManageStaff && (
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+              <div className="border-b border-outline-variant pb-3">
+                <h2 className="text-base font-semibold text-on-surface flex items-center gap-2">
+                  <MailPlus className="w-4 h-4 text-primary" />
+                  <span>Staff Invitations</span>
+                </h2>
+              </div>
+
+              {lastIssuedInvite && (
+                <div className="p-3 rounded-xl bg-tertiary-fixed/40 border border-tertiary-fixed text-xs space-y-2">
+                  <div className="font-semibold text-on-tertiary-fixed">
+                    One-time invite created for {lastIssuedInvite.email}
+                  </div>
+                  <p className="text-on-surface-variant break-all font-mono text-[11px]">
+                    {lastIssuedInvite.link}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleCopyInviteLink(lastIssuedInvite.link);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary text-on-primary text-[11px] font-semibold"
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>{copiedInvite ? 'Copied!' : 'Copy Invite Link'}</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="divide-y divide-outline-variant/60 max-h-64 overflow-y-auto">
+                {invitations.map((inv) => (
+                  <div key={inv.id} className="py-2.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-on-surface truncate">
+                        {inv.fullName} ({inv.role})
+                      </div>
+                      <div className="text-xs text-on-surface-variant truncate">
+                        {inv.email} · {inv.status}
+                      </div>
+                    </div>
+                    {inv.status === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleRevokeInvite(inv.id);
+                        }}
+                        className="px-2.5 py-1 rounded text-xs font-semibold bg-error-container text-on-error-container shrink-0"
+                      >
+                        Revoke
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {invitations.length === 0 && (
+                  <p className="py-6 text-center text-xs text-on-surface-variant">
+                    No invitations sent yet.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Real Backend Audit Trail */}
+      {canViewAudit && (
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-on-surface">Operational Audit Trail</h2>
+              <p className="text-xs text-on-surface-variant">
+                {auditTotal} server-recorded events for this shop workspace
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={auditSearch}
+                onChange={(e) => setAuditSearch(e.target.value)}
+                placeholder="Search audit events..."
+                className="px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low text-xs text-on-surface sm:w-56"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  void loadAudit(auditSearch);
+                }}
+                className="p-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:text-on-surface"
+                title="Refresh audit events"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${auditLoading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          {auditErr && (
+            <div className="p-2.5 rounded-lg bg-error-container text-on-error-container text-xs font-medium">
+              {auditErr}
+            </div>
+          )}
+
+          <div className="divide-y divide-outline-variant/60 max-h-80 overflow-y-auto">
+            {auditEvents.map((ev) => (
               <div key={ev.id} className="py-2.5 flex items-start justify-between gap-3 text-xs">
                 <div>
                   <div className="font-semibold text-on-surface">
@@ -443,75 +838,25 @@ export const SettingsView: React.FC = () => {
                   <div className="font-medium text-on-surface">
                     {ev.actor} ({ev.actorRole})
                   </div>
-                  <div className="tabular-nums">{ev.timestamp}</div>
+                  <div className="tabular-nums">{new Date(ev.timestamp).toLocaleString()}</div>
                 </div>
               </div>
             ))}
+            {!auditLoading && auditEvents.length === 0 && (
+              <p className="py-6 text-center text-xs text-on-surface-variant">
+                No audit events match your search.
+              </p>
+            )}
           </div>
         </div>
-
-        {/* Support Route (FR-ADM-04) */}
-        <form
-          onSubmit={handleSubmitSupport}
-          className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3 flex flex-col justify-between"
-        >
-          <div className="space-y-3">
-            <h2 className="text-base font-semibold text-on-surface flex items-center gap-2">
-              <LifeBuoy className="w-4 h-4 text-primary" />
-              <span>Atelier Support Desk</span>
-            </h2>
-            <p className="text-xs text-on-surface-variant">
-              Report operational or billing discrepancies to receive a tracked support reference.
-            </p>
-            {supportRef && (
-              <div className="p-2.5 rounded-lg bg-tertiary-fixed/50 text-on-tertiary-fixed text-xs font-medium">
-                Issue logged under reference <span className="font-mono font-bold">{supportRef}</span>.
-              </div>
-            )}
-            <div>
-              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
-                Category
-              </label>
-              <select
-                value={supportCat}
-                onChange={(e) => setSupportCat(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-xs text-on-surface"
-              >
-                <option value="Workflow / Orders">Workflow / Orders</option>
-                <option value="Payments & Receipts">Payments &amp; Receipts</option>
-                <option value="Measurements & Fit">Measurements &amp; Fit</option>
-                <option value="Access & Permissions">Access &amp; Permissions</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-on-surface-variant mb-1">
-                Description *
-              </label>
-              <textarea
-                required
-                rows={3}
-                value={supportDesc}
-                onChange={(e) => setSupportDesc(e.target.value)}
-                placeholder="Describe the issue or request..."
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-xs text-on-surface"
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            className="w-full py-2 rounded-lg bg-primary text-on-primary text-xs font-semibold"
-          >
-            Submit Support Issue
-          </button>
-        </form>
-      </div>
+      )}
 
       {/* Invite Staff Modal */}
       <Modal
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
         title="Invite Staff Member"
-        subtitle="Creates an active atelier staff account with assigned role permissions."
+        subtitle="Generates a single-use invitation link valid for 72 hours."
       >
         <form onSubmit={handleInviteStaff} className="space-y-4">
           {inviteError && (
@@ -519,6 +864,19 @@ export const SettingsView: React.FC = () => {
               {inviteError}
             </div>
           )}
+          <div>
+            <label className="block text-xs font-semibold text-on-surface-variant mb-1">
+              Staff Email *
+            </label>
+            <input
+              type="email"
+              required
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="staff@youratelier.com"
+              className={inputClass}
+            />
+          </div>
           <div>
             <label className="block text-xs font-semibold text-on-surface-variant mb-1">
               Full Name *
@@ -529,7 +887,7 @@ export const SettingsView: React.FC = () => {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="e.g., Luca Moreau"
-              className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface"
+              className={inputClass}
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -542,7 +900,7 @@ export const SettingsView: React.FC = () => {
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="e.g., Pattern Cutter"
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface"
+                className={inputClass}
               />
             </div>
             <div>
@@ -552,7 +910,7 @@ export const SettingsView: React.FC = () => {
               <select
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value as StaffRole)}
-                className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface"
+                className={inputClass}
               >
                 {ROLES.map((r) => (
                   <option key={r} value={r}>
@@ -571,7 +929,7 @@ export const SettingsView: React.FC = () => {
               value={newSpecialty}
               onChange={(e) => setNewSpecialty(e.target.value)}
               placeholder="e.g., Bridal Silk & Lace"
-              className="w-full px-3 py-2 rounded-lg border border-outline-variant bg-surface-container-low text-sm text-on-surface"
+              className={inputClass}
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
@@ -584,9 +942,10 @@ export const SettingsView: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold"
+              disabled={inviting}
+              className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold disabled:opacity-60"
             >
-              Add Staff Account
+              {inviting ? 'Creating Invite...' : 'Send Invitation'}
             </button>
           </div>
         </form>

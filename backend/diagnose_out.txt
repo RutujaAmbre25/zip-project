@@ -1,0 +1,91 @@
+=== PYTHON ===
+Python: 3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]
+CWD: C:\Users\Om\Downloads\zip\backend
+
+=== IMPORT TEST ===
+src.app imported OK
+
+=== APP FACTORY ===
+App factory: OK
+
+=== REGISTERED ROUTES ===
+  /api/v1/audit-events
+  /api/v1/auth/invitations/accept
+  /api/v1/auth/login
+  /api/v1/auth/logout
+  /api/v1/auth/me
+  /api/v1/auth/me
+  /api/v1/auth/recovery/request
+  /api/v1/auth/recovery/reset
+  /api/v1/auth/register
+  /api/v1/customers
+  /api/v1/customers
+  /api/v1/customers/<customer_id>
+  /api/v1/customers/<customer_id>
+  /api/v1/customers/<customer_id>/archive
+  /api/v1/customers/<customer_id>/measurements
+  /api/v1/customers/<customer_id>/measurements
+  /api/v1/customers/<customer_id>/measurements/<measurement_id>
+  /api/v1/customers/<customer_id>/restore
+  /api/v1/orders
+  /api/v1/orders
+  /api/v1/orders/<order_id>
+  /api/v1/orders/<order_id>
+  /api/v1/orders/<order_id>/cancel
+  /api/v1/orders/<order_id>/design-references
+  /api/v1/orders/<order_id>/design-revisions
+  /api/v1/orders/<order_id>/transition
+  /api/v1/orders/assignable-staff
+  /api/v1/staff
+  /api/v1/staff/<membership_id>
+  /api/v1/staff/invitations
+  /api/v1/staff/invitations
+  /api/v1/staff/invitations/<invitation_id>/revoke
+  /api/v1/tenant
+  /api/v1/tenant
+  /health
+  /health/ready
+  /static/<path:filename>
+
+=== BLUEPRINTS ===
+  health
+  api
+  api.auth
+  api.customers
+  api.orders
+
+=== MODULES IMPORTED ===
+  src.app
+  src.common
+  src.common.errors
+  src.common.logging
+  src.common.responses
+  src.config
+  src.config.settings
+  src.database
+  src.database.db
+  src.middleware
+  src.middleware.error_handlers
+  src.middleware.request_context
+  src.modules
+  src.modules.auth
+  src.modules.auth.models
+  src.modules.auth.permissions
+  src.modules.auth.routes
+  src.modules.auth.schemas
+  src.modules.auth.security
+  src.modules.auth.service
+  src.modules.customers
+  src.modules.customers.models
+  src.modules.customers.repository
+  src.modules.customers.routes
+  src.modules.customers.schemas
+  src.modules.customers.service
+  src.modules.orders
+  src.modules.orders.models
+  src.modules.orders.repository
+  src.modules.orders.routes
+  src.modules.orders.schemas
+  src.modules.orders.service
+  src.routes
+  src.routes.health

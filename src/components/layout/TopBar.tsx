@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Bell, Check, Globe, Menu, Moon, Search, Sun } from 'lucide-react';
+import { authApi } from '../../api/auth';
 import { TODAY_ISO } from '../../data/seedData';
+import { useAuth } from '../../context/AuthContext';
 import { useAtelier } from '../../context/AtelierContext';
 import { LanguageCode } from '../../types/atelier';
-import { Avatar } from '../ui/Common';
 
 const LANGUAGES: { code: LanguageCode; label: string }[] = [
   { code: 'en', label: 'EN' },
@@ -24,11 +25,23 @@ export const TopBar: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
     dismissReminder,
     setSelectedOrderIdForDrawer,
     setActiveTab,
-    activeStaff,
     settings,
     updateSettings,
     t,
   } = useAtelier();
+  const { membership, tenant, hasPermission, applyTenantUpdate } = useAuth();
+
+  const handleLanguageChange = async (language: LanguageCode) => {
+    updateSettings({ language });
+    if (hasPermission('manage_shop')) {
+      try {
+        const updated = await authApi.updateTenant({ language });
+        applyTenantUpdate(updated);
+      } catch {
+        // Local UI language still updates; SettingsView displays explicit error feedback.
+      }
+    }
+  };
 
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -105,7 +118,7 @@ export const TopBar: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
         </button>
         <div className="min-w-0">
           <span className="text-lg font-semibold text-on-surface truncate block">
-            {activeTab === 'dashboard' ? 'StitchPro' : t.nav[activeTab]}
+            {activeTab === 'dashboard' ? tenant?.shopName || 'StitchEase' : t.nav[activeTab]}
           </span>
         </div>
       </div>
@@ -155,7 +168,9 @@ export const TopBar: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
           <Globe className="w-3.5 h-3.5 text-on-surface-variant" />
           <select
             value={settings.language}
-            onChange={(e) => updateSettings({ language: e.target.value as LanguageCode })}
+            onChange={(e) => {
+              void handleLanguageChange(e.target.value as LanguageCode);
+            }}
             aria-label="Interface language"
             className="bg-transparent text-xs font-medium text-on-surface focus:outline-none cursor-pointer pr-1"
           >
@@ -253,9 +268,11 @@ export const TopBar: React.FC<{ onOpenMobileNav: () => void }> = ({ onOpenMobile
           type="button"
           onClick={() => setActiveTab('settings')}
           className="hidden sm:flex items-center gap-2 pl-1"
-          title={`Signed in as ${activeStaff.name} (${activeStaff.role})`}
+          title={`Signed in as ${membership?.name || 'Staff'} (${membership?.role || ''})`}
         >
-          <Avatar src={activeStaff.avatarUrl} name={activeStaff.name} size="sm" />
+          <div className="w-8 h-8 rounded-full bg-primary-container text-white text-xs font-bold flex items-center justify-center shrink-0">
+            {membership?.initials || 'ST'}
+          </div>
         </button>
       </div>
     </header>

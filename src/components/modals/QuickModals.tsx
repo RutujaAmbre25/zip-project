@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Check, Plus, Printer, X } from 'lucide-react';
+import { customersApi, emitCustomersChanged } from '../../api/customers';
+import { ApiError } from '../../api/client';
 import { SKETCH_THREE_PIECE, SWATCH_NAVY_WOOL, TODAY_ISO } from '../../data/seedData';
 import { ORDER_STAGE_FLOW, useAtelier } from '../../context/AtelierContext';
 import { OrderPriority, OrderStage, PaymentMethod } from '../../types/atelier';
 import { DesignImage, Modal, StageLabel } from '../ui/Common';
 
 export const NewCustomerModal: React.FC = () => {
-  const { newCustomerModalOpen, setNewCustomerModalOpen, addCustomer } = useAtelier();
+  const { newCustomerModalOpen, setNewCustomerModalOpen } = useAtelier();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
   const [tier, setTier] = useState<'VIP' | 'Standard'>('Standard');
   const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dupWarning, setDupWarning] = useState<string | null>(null);
 
@@ -23,6 +26,7 @@ export const NewCustomerModal: React.FC = () => {
     setAddress('');
     setTier('Standard');
     setNotes('');
+    setSubmitting(false);
     setError(null);
     setDupWarning(null);
   };
@@ -32,19 +36,36 @@ export const NewCustomerModal: React.FC = () => {
     setNewCustomerModalOpen(false);
   };
 
-  const handleSubmit = (e: React.FormEvent, forceDuplicate = false) => {
+  const handleSubmit = async (e: React.FormEvent, forceDuplicate = false) => {
     e.preventDefault();
+    setSubmitting(true);
     setError(null);
-    const res = addCustomer({ name, phone, email, address, tier, notes, forceDuplicate });
-    if (res.duplicateWarning) {
-      setDupWarning(res.duplicateWarning);
-      return;
+    try {
+      const created = await customersApi.create({
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        address: address.trim(),
+        tier,
+        notes: notes.trim(),
+        forceDuplicate,
+      });
+      emitCustomersChanged(created.id);
+      handleClose();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const details = err.details as { code?: string } | null;
+        if (err.status === 409 && details?.code === 'DUPLICATE_CUSTOMER_WARNING') {
+          setDupWarning(err.message);
+        } else {
+          setError(err.message);
+        }
+      } else {
+        setError('Could not save customer.');
+      }
+    } finally {
+      setSubmitting(false);
     }
-    if (!res.ok) {
-      setError(res.error || 'Could not save customer.');
-      return;
-    }
-    handleClose();
   };
 
   return (
@@ -171,9 +192,10 @@ export const NewCustomerModal: React.FC = () => {
           </button>
           <button
             type="submit"
-            className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-semibold hover:opacity-95"
+            disabled={submitting}
+            className="px-4 py-2 bg-primary text-on-primary rounded-lg text-sm font-semibold hover:opacity-95 disabled:opacity-60"
           >
-            Save Customer
+            {submitting ? 'Saving...' : 'Save Customer'}
           </button>
         </div>
       </form>

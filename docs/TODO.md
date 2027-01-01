@@ -13,21 +13,21 @@
 - [x] Backend README and project context updates
 - [ ] Provision/connect local PostgreSQL instance and verify live `GET /health/ready` = `200 OK`
 
+## Completed Modules
+
+- [x] **Module 1:** Tenant isolation & PostgreSQL RLS helper, authentication (register, login, logout, `/me`, account recovery), staff invitations & activation, RBAC (`Owner`, `Manager`, `Designer`, `Worker`, `Cashier`), shop profile/settings, audit logging, Alembic migration `0001`, and real frontend integration (`AuthView`, `AuthContext`, `SettingsView`, `Sidebar`, `TopBar`, Vite proxy)
+- [x] **Module 2:** Tenant-scoped Customers & Immutable Versioned Measurements (`customers` & `measurement_versions` migration `0002` + RLS, duplicate detection warnings, archive/restore, unit-aware validation, privacy-safe audit logging, RBAC `view_customers`/`manage_customers`, and real frontend integration in `CustomersView` + `NewCustomerModal`)
+
 ## Pending Business Modules (Deferred — Implement Individually on Request)
 
-- [ ] Tenant management & PostgreSQL RLS helper infrastructure
-- [ ] Authentication, sessions/tokens, account recovery & RBAC
-- [ ] Shop/business onboarding & settings
-- [ ] Customers module
-- [ ] Versioned measurements module
 - [ ] Orders & designer studio module
 - [ ] Employees, task assignments & workboard module
 - [ ] Inventory & stock movements module
 - [ ] Payments & billing module (shop-customer manual payments + receipts)
 - [ ] Deliveries & in-app reminders module
 - [ ] Reports & exports module
-- [ ] Audit logging module
 - [ ] Notifications & background jobs (Redis/Celery)
+- [ ] Email/SMS provider integration for invitations & password recovery
 - [ ] File storage integration for design references
 - [ ] SaaS subscription billing & entitlements
-- [ ] Frontend-to-backend API integration
+- [ ] Frontend-to-backend API integration for Modules 2+
