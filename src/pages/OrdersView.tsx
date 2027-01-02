@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Eye, FileEdit, Plus, Printer, RotateCcw, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAtelier } from '../context/AtelierContext';
@@ -23,11 +23,9 @@ const ORDER_STAGE_FLOW: OrderStageApi[] = [
 ];
 
 export const OrdersView: React.FC = () => {
-  const { hasPermission, membership } = useAuth();
+  const { hasPermission } = useAuth();
   const {
     formatCurrency,
-    getOrderPaidAmount,
-    getOrderBalanceDue,
     setSelectedOrderIdForDrawer,
     setReceiptModalOrderId,
     setNewOrderModalOpen,
@@ -93,29 +91,16 @@ export const OrdersView: React.FC = () => {
     const idx = ORDER_STAGE_FLOW.indexOf(order.stage as OrderStageApi);
     if (idx < 0 || idx >= ORDER_STAGE_FLOW.length - 1) return;
     const nextStage = ORDER_STAGE_FLOW[idx + 1];
+    setError(null);
     try {
       await ordersApi.transition(order.id, { toStage: nextStage });
       fetchOrders();
-    } catch {
-      // Drawer shows detailed error; silent here to avoid double UI noise
-    }
-  };
-
-  // ─── Balance helper (falls back to 0 when payments not yet tracked locally) ─
-  const getBalance = (order: OrderDto): number => {
-    // Try local payment store first (populated once payments module is wired)
-    try {
-      return getOrderBalanceDue(order.id);
-    } catch {
-      return order.agreedPrice;
-    }
-  };
-
-  const getPaid = (order: OrderDto): number => {
-    try {
-      return getOrderPaidAmount(order.id);
-    } catch {
-      return 0;
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : `Failed to move ${order.orderNumber} to ${nextStage}.`
+      );
     }
   };
 
@@ -250,8 +235,6 @@ export const OrdersView: React.FC = () => {
                 </tr>
               ) : (
                 orders.map((order) => {
-                  const balance = getBalance(order);
-                  const paid = getPaid(order);
                   const canAdvance =
                     order.stage !== 'Delivered' &&
                     order.stage !== 'Cancelled' &&
@@ -299,12 +282,14 @@ export const OrdersView: React.FC = () => {
                         </div>
                         <div
                           className={`text-xs ${
-                            paid > 0 && balance <= 0
-                              ? 'text-on-tertiary-container'
+                            order.stage === 'Cancelled'
+                              ? 'text-on-surface-variant'
                               : 'text-error'
                           }`}
                         >
-                          {paid > 0 && balance <= 0 ? 'Paid in Full' : `Bal: ${formatCurrency(order.agreedPrice)}`}
+                          {order.stage === 'Cancelled'
+                            ? 'Cancelled'
+                            : `Bal: ${formatCurrency(order.agreedPrice)}`}
                         </div>
                       </td>
                       <td className="p-3.5 text-right">

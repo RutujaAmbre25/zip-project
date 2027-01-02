@@ -68,6 +68,8 @@ export interface DesignReferenceDto {
 export interface MeasurementSnapshotDto {
   id: string;
   versionLabel: string;
+  date?: string;
+  recordedBy?: string;
   garmentCategory: string;
   unit: 'in' | 'cm';
   chestBust: number;

@@ -18,16 +18,30 @@ import {
   CustomerDto,
   customersApi,
 } from '../api/customers';
+import {
+  ORDERS_CHANGED_EVENT,
+  OrderDto,
+  ordersApi,
+} from '../api/orders';
 import { ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useAtelier } from '../context/AtelierContext';
-import { MeasurementUnit } from '../types/atelier';
-import { Modal } from '../components/ui/Common';
+import { MeasurementUnit, OrderStage } from '../types/atelier';
+import { Modal, StageLabel } from '../components/ui/Common';
 
 export const CustomersView: React.FC = () => {
-  const { setNewCustomerModalOpen, settings, t } = useAtelier();
+  const {
+    setNewCustomerModalOpen,
+    setNewOrderModalOpen,
+    setSelectedOrderIdForDrawer,
+    formatCurrency,
+    settings,
+    t,
+  } = useAtelier();
   const { hasPermission } = useAuth();
   const canManageCustomers = hasPermission('manage_customers');
+  const canViewOrders = hasPermission('view_orders');
+  const canEditOrders = hasPermission('edit_orders');
 
   const [customers, setCustomers] = useState<CustomerDto[]>([]);
   const [total, setTotal] = useState(0);
@@ -68,6 +82,11 @@ export const CustomersView: React.FC = () => {
 
   // Action error banner inside detail panel
   const [actionError, setActionError] = useState<string | null>(null);
+
+  // Linked orders for selected customer (Module 3)
+  const [linkedOrders, setLinkedOrders] = useState<OrderDto[]>([]);
+  const [linkedOrdersLoading, setLinkedOrdersLoading] = useState(false);
+  const [linkedOrdersError, setLinkedOrdersError] = useState<string | null>(null);
 
   useEffect(() => {
     setDisplayUnit(settings.defaultUnit);
@@ -121,6 +140,48 @@ export const CustomersView: React.FC = () => {
 
   const selectedCustomer = customers.find((c) => c.id === selectedCustomerId) || null;
   const measurements = selectedCustomer?.measurements || [];
+
+  const loadLinkedOrders = useCallback(
+    async (customerId: string) => {
+      if (!canViewOrders) {
+        setLinkedOrders([]);
+        setLinkedOrdersError(null);
+        return;
+      }
+      setLinkedOrdersLoading(true);
+      setLinkedOrdersError(null);
+      try {
+        const res = await ordersApi.list({ customerId, limit: 50, offset: 0 });
+        setLinkedOrders(res.orders);
+      } catch (err) {
+        setLinkedOrdersError(
+          err instanceof ApiError ? err.message : 'Unable to load linked orders.'
+        );
+      } finally {
+        setLinkedOrdersLoading(false);
+      }
+    },
+    [canViewOrders]
+  );
+
+  useEffect(() => {
+    if (!selectedCustomerId) {
+      setLinkedOrders([]);
+      setLinkedOrdersError(null);
+      return;
+    }
+    void loadLinkedOrders(selectedCustomerId);
+  }, [selectedCustomerId, loadLinkedOrders]);
+
+  useEffect(() => {
+    const handler = () => {
+      if (selectedCustomerId) {
+        void loadLinkedOrders(selectedCustomerId);
+      }
+    };
+    window.addEventListener(ORDERS_CHANGED_EVENT, handler);
+    return () => window.removeEventListener(ORDERS_CHANGED_EVENT, handler);
+  }, [selectedCustomerId, loadLinkedOrders]);
 
   const formatMeasurementValue = (val: number, storedUnit: MeasurementUnit) => {
     if (storedUnit === displayUnit) return `${val.toFixed(2).replace(/\.00$/, '.0')} ${storedUnit}`;
@@ -581,15 +642,71 @@ export const CustomersView: React.FC = () => {
               )}
             </div>
 
-            {/* Linked Order History slot (connects in Module 3) */}
+            {/* Linked Order History (Module 3) */}
             <div className="space-y-2.5">
-              <h4 className="text-sm font-semibold text-on-surface flex items-center gap-1.5">
-                <ShoppingBag className="w-4 h-4 text-primary" />
-                <span>Linked Order History</span>
-              </h4>
-              <div className="p-4 rounded-xl border border-outline-variant bg-surface text-xs text-on-surface-variant text-center">
-                Order linkage activates when the Orders backend module (Module 3) is connected.
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-sm font-semibold text-on-surface flex items-center gap-1.5">
+                  <ShoppingBag className="w-4 h-4 text-primary" />
+                  <span>Linked Order History ({linkedOrders.length})</span>
+                </h4>
+                {canEditOrders && !selectedCustomer.archived && (
+                  <button
+                    type="button"
+                    onClick={() => setNewOrderModalOpen(true)}
+                    className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    New Order
+                  </button>
+                )}
               </div>
+
+              {!canViewOrders ? (
+                <div className="p-4 rounded-xl border border-outline-variant bg-surface text-xs text-on-surface-variant text-center">
+                  You do not have permission to view orders.
+                </div>
+              ) : linkedOrdersLoading ? (
+                <div className="p-4 rounded-xl border border-outline-variant bg-surface text-xs text-on-surface-variant text-center">
+                  Loading linked orders...
+                </div>
+              ) : linkedOrdersError ? (
+                <div className="p-3 rounded-xl bg-error-container text-on-error-container text-xs font-medium">
+                  {linkedOrdersError}
+                </div>
+              ) : linkedOrders.length === 0 ? (
+                <div className="p-4 rounded-xl border border-outline-variant bg-surface text-xs text-on-surface-variant text-center">
+                  No orders linked to this customer yet.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {linkedOrders.map((ord) => (
+                    <button
+                      key={ord.id}
+                      type="button"
+                      onClick={() => setSelectedOrderIdForDrawer(ord.id)}
+                      className="w-full text-left p-3 rounded-xl border border-outline-variant bg-surface hover:bg-surface-container-low transition-colors space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold text-primary">
+                          {ord.orderNumber}
+                        </span>
+                        <StageLabel stage={ord.stage as OrderStage} />
+                      </div>
+                      <div className="text-xs font-medium text-on-surface">
+                        {ord.garmentCategory}
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-on-surface-variant tabular-nums">
+                        <span>
+                          Due {ord.promisedDate} · Meas {ord.measurementVersionLabel}
+                        </span>
+                        <span className="font-semibold text-on-surface">
+                          {formatCurrency(ord.agreedPrice)}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
