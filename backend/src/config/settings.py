@@ -158,8 +158,10 @@ def load_settings(
     if app_env == "production" and debug:
         raise ConfigError("APP_DEBUG must be false when APP_ENV=production.")
 
-    host = env.get("APP_HOST", "127.0.0.1").strip() or "127.0.0.1"
-    port = _parse_int(env.get("APP_PORT"), 5000, "APP_PORT", minimum=1, maximum=65535)
+    default_host = "0.0.0.0" if app_env in {"staging", "production"} else "127.0.0.1"
+    host = env.get("APP_HOST", default_host).strip() or default_host
+    port_env_name = "PORT" if env.get("PORT", "").strip() else "APP_PORT"
+    port = _parse_int(env.get(port_env_name), 5000, port_env_name, minimum=1, maximum=65535)
     app_version = env.get("APP_VERSION", "0.1.0").strip() or "0.1.0"
 
     api_prefix = env.get("API_PREFIX", "/api/v1").strip()

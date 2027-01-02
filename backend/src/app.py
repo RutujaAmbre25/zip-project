@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from src.common.logging import configure_logging, get_logger
 from src.config import Settings, load_settings
@@ -35,6 +36,8 @@ def create_app(
     logger = get_logger("app")
 
     app = Flask(__name__)
+    if resolved_settings.app_env in {"staging", "production"}:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)  # type: ignore[method-assign]
     app.config.from_mapping(resolved_settings.to_flask_config())
     app.config["SETTINGS"] = resolved_settings
 

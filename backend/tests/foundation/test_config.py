@@ -12,6 +12,7 @@ def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "APP_ENV",
         "APP_DEBUG",
         "APP_HOST",
+        "PORT",
         "APP_PORT",
         "APP_VERSION",
         "API_PREFIX",
@@ -124,5 +125,32 @@ def test_invalid_port_prefix_pool_and_log_level_raise(monkeypatch: pytest.Monkey
     with pytest.raises(ConfigError, match="MONGODB_MIN_POOL_SIZE"):
         load_settings(
             overrides={**base, "MONGODB_MIN_POOL_SIZE": "10", "MONGODB_MAX_POOL_SIZE": "5"},
+            load_dotenv_file=False,
+        )
+
+
+def test_render_port_precedence_and_production_default_host(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clean_env(monkeypatch)
+    settings = load_settings(
+        overrides={
+            "APP_ENV": "production",
+            "SECRET_KEY": "a-very-strong-production-secret-value",
+            "MONGODB_URI": "mongodb+srv://user:pass@cluster.mongodb.net/prod",
+            "APP_PORT": "5000",
+            "PORT": "10000",
+        },
+        load_dotenv_file=False,
+    )
+    assert settings.host == "0.0.0.0"
+    assert settings.port == 10000
+
+    with pytest.raises(ConfigError, match="PORT"):
+        load_settings(
+            overrides={
+                "MONGODB_URI": "mongodb://localhost:27017/stitchease",
+                "PORT": "not-a-number",
+            },
             load_dotenv_file=False,
         )
